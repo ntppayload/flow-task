@@ -1,0 +1,448 @@
+{
+  "collections": {
+    "departments": [
+      {
+        "id": "dept_hr",
+        "name": "HR",
+        "parent_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "dept_aho",
+        "name": "АХО",
+        "parent_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "dept_it",
+        "name": "ИТ",
+        "parent_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "dept_finance",
+        "name": "Финансы",
+        "parent_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "dept_legal",
+        "name": "Юридический отдел",
+        "parent_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "dept_talents",
+        "name": "Молодые таланты",
+        "parent_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "dept_project",
+        "name": "Проектный офис",
+        "parent_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      }
+    ],
+    "users": [
+      {
+        "id": "user_admin",
+        "name": "Светлана Орлова",
+        "email": "admin@ttm.local",
+        "role": "admin",
+        "department_id": "dept_project",
+        "telegram_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "user_ivan",
+        "name": "Иван Морозов",
+        "email": "ivan@ttm.local",
+        "role": "team_lead",
+        "department_id": "dept_talents",
+        "telegram_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "user_maria",
+        "name": "Мария Белова",
+        "email": "maria@ttm.local",
+        "role": "team_lead",
+        "department_id": "dept_aho",
+        "telegram_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "user_olga",
+        "name": "Ольга Кузнецова",
+        "email": "olga@ttm.local",
+        "role": "team_lead",
+        "department_id": "dept_hr",
+        "telegram_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "user_alexey",
+        "name": "Алексей Павлов",
+        "email": "alexey@ttm.local",
+        "role": "employee",
+        "department_id": "dept_aho",
+        "telegram_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "user_anna",
+        "name": "Анна Соколова",
+        "email": "anna@ttm.local",
+        "role": "employee",
+        "department_id": "dept_hr",
+        "telegram_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "user_dmitry",
+        "name": "Дмитрий Волков",
+        "email": "dmitry@ttm.local",
+        "role": "employee",
+        "department_id": "dept_it",
+        "telegram_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "user_elena",
+        "name": "Елена Новикова",
+        "email": "elena@ttm.local",
+        "role": "employee",
+        "department_id": "dept_finance",
+        "telegram_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "user_pavel",
+        "name": "Павел Егоров",
+        "email": "pavel@ttm.local",
+        "role": "employee",
+        "department_id": "dept_legal",
+        "telegram_id": null,
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "task_year_talents",
+        "title": "Развить партнерство с 5 вузами",
+        "description": "Стратегическая цель направления молодых талантов на год.",
+        "assignee_id": "user_ivan",
+        "department_id": "dept_talents",
+        "parent_task_id": null,
+        "period": "year",
+        "deadline": "2026-12-20",
+        "priority": "high",
+        "status": "in_progress",
+        "created_by": "user_admin",
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "task_q_mirea",
+        "title": "Заключить соглашение с МИРЭА",
+        "description": "Согласовать условия партнерства и подписать документы.",
+        "assignee_id": "user_ivan",
+        "department_id": "dept_talents",
+        "parent_task_id": "task_year_talents",
+        "period": "quarter",
+        "deadline": "2026-06-30",
+        "priority": "high",
+        "status": "in_review",
+        "created_by": "user_admin",
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "task_month_hackathon",
+        "title": "Подготовить участие в хакатоне",
+        "description": "Собрать материалы, кейс, демо-сценарий и команду сопровождения.",
+        "assignee_id": "user_ivan",
+        "department_id": "dept_talents",
+        "parent_task_id": "task_q_mirea",
+        "period": "month",
+        "deadline": "2026-05-31",
+        "priority": "high",
+        "status": "in_progress",
+        "created_by": "user_ivan",
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "task_week_case",
+        "title": "Согласовать постановку кейса",
+        "description": "Передать финальную формулировку кейса организаторам.",
+        "assignee_id": "user_ivan",
+        "department_id": "dept_talents",
+        "parent_task_id": "task_month_hackathon",
+        "period": "week",
+        "deadline": "2026-05-24",
+        "priority": "high",
+        "status": "in_progress",
+        "created_by": "user_ivan",
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-21T22:29:19.905326",
+        "history": [
+          {
+            "user_id": "user_admin",
+            "action": "status_changed",
+            "timestamp": "2026-05-21T22:29:19.905326",
+            "old_value": "new",
+            "new_value": "in_progress"
+          }
+        ],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "task_month_intern_places",
+        "title": "Подготовить рабочие места для стажеров",
+        "description": "Проверить мебель, технику и доступность переговорных.",
+        "assignee_id": "user_maria",
+        "department_id": "dept_aho",
+        "parent_task_id": null,
+        "period": "month",
+        "deadline": "2026-05-28",
+        "priority": "medium",
+        "status": "in_review",
+        "created_by": "user_admin",
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-21T22:29:25.398474",
+        "history": [
+          {
+            "user_id": "user_admin",
+            "action": "status_changed",
+            "timestamp": "2026-05-21T22:29:22.353091",
+            "old_value": "new",
+            "new_value": "in_review"
+          },
+          {
+            "user_id": "user_admin",
+            "action": "status_changed",
+            "timestamp": "2026-05-21T22:29:23.884216",
+            "old_value": "in_review",
+            "new_value": "new"
+          },
+          {
+            "user_id": "user_admin",
+            "action": "status_changed",
+            "timestamp": "2026-05-21T22:29:25.398474",
+            "old_value": "new",
+            "new_value": "in_review"
+          }
+        ],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "task_week_rooms",
+        "title": "Проверить переговорные перед мероприятием",
+        "description": "Аудит переговорных, проекторов, маркеров и навигации.",
+        "assignee_id": "user_alexey",
+        "department_id": "dept_aho",
+        "parent_task_id": "task_month_intern_places",
+        "period": "week",
+        "deadline": "2026-05-23",
+        "priority": "medium",
+        "status": "in_progress",
+        "created_by": "user_maria",
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "task_q_onboarding",
+        "title": "Обновить программу адаптации новичков",
+        "description": "Пересобрать программу адаптации для молодых специалистов.",
+        "assignee_id": "user_olga",
+        "department_id": "dept_hr",
+        "parent_task_id": null,
+        "period": "quarter",
+        "deadline": "2026-06-15",
+        "priority": "medium",
+        "status": "new",
+        "created_by": "user_admin",
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "task_month_hiring_report",
+        "title": "Подготовить отчет по найму молодых специалистов",
+        "description": "Собрать найм, конверсию этапов и причины отказов.",
+        "assignee_id": "user_anna",
+        "department_id": "dept_hr",
+        "parent_task_id": "task_q_onboarding",
+        "period": "month",
+        "deadline": "2026-05-20",
+        "priority": "medium",
+        "status": "overdue",
+        "created_by": "user_olga",
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-21T22:28:17.472784",
+        "history": [
+          {
+            "user_id": "system",
+            "action": "status_changed",
+            "timestamp": "2026-05-21T22:28:17.472784",
+            "old_value": "in_progress",
+            "new_value": "overdue"
+          }
+        ],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "task_week_access",
+        "title": "Проверить доступы новых сотрудников",
+        "description": "Проверить учетные записи, VPN и корпоративную почту.",
+        "assignee_id": "user_dmitry",
+        "department_id": "dept_it",
+        "parent_task_id": null,
+        "period": "week",
+        "deadline": "2026-05-25",
+        "priority": "medium",
+        "status": "done",
+        "created_by": "user_admin",
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-21T22:29:31.474170",
+        "history": [
+          {
+            "user_id": "user_admin",
+            "action": "status_changed",
+            "timestamp": "2026-05-21T22:29:30.033629",
+            "old_value": "in_progress",
+            "new_value": "in_review"
+          },
+          {
+            "user_id": "user_admin",
+            "action": "status_changed",
+            "timestamp": "2026-05-21T22:29:31.474170",
+            "old_value": "in_review",
+            "new_value": "done"
+          }
+        ],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "task_month_costs",
+        "title": "Подготовить отчет по затратам подразделения",
+        "description": "Сверить расходы за месяц и выделить отклонения от плана.",
+        "assignee_id": "user_elena",
+        "department_id": "dept_finance",
+        "parent_task_id": null,
+        "period": "month",
+        "deadline": "2026-05-10",
+        "priority": "high",
+        "status": "overdue",
+        "created_by": "user_admin",
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "id": "task_week_contracts",
+        "title": "Проверить шаблоны соглашений с вузами",
+        "description": "Юридическая вычитка типовых документов для партнерств.",
+        "assignee_id": "user_pavel",
+        "department_id": "dept_legal",
+        "parent_task_id": "task_q_mirea",
+        "period": "week",
+        "deadline": "2026-05-27",
+        "priority": "medium",
+        "status": "new",
+        "created_by": "user_ivan",
+        "created_at": "2026-05-01T09:00:00",
+        "updated_at": "2026-05-01T09:00:00",
+        "history": [],
+        "seed_version": "ttm-hackathon-v1"
+      },
+      {
+        "title": "rr",
+        "description": "rrrrr",
+        "assignee_id": "user_ivan",
+        "department_id": "dept_it",
+        "parent_task_id": null,
+        "period": "quarter",
+        "deadline": "2026-09-17",
+        "priority": "medium",
+        "status": "in_progress",
+        "created_by": "user_admin",
+        "history": [
+          {
+            "user_id": "user_admin",
+            "action": "created",
+            "timestamp": "2026-05-21T22:30:09.170089",
+            "old_value": null,
+            "new_value": "rr"
+          }
+        ],
+        "created_at": "2026-05-21T22:30:09.170089",
+        "updated_at": "2026-05-21T22:30:09.170089",
+        "id": "tasks_1"
+      }
+    ]
+  },
+  "counters": {
+    "tasks": 1
+  }
+}
