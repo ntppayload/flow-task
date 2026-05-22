@@ -17,7 +17,7 @@ interface DepartmentState {
   deleteDepartment: (id: string) => Promise<void>;
 }
 
-export const useDepartmentStore = create<DepartmentState>((set, get) => ({
+export const useDepartmentStore = create<DepartmentState>((set) => ({
   departments: [],
   loading: false,
 

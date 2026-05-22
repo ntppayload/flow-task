@@ -75,12 +75,12 @@ async def list_users_for_login():
     if settings.mock_db:
         users = await mock_db.find_all("users")
         return [
-            {"id": u["id"], "name": u["name"], "role": u["role"], "department_id": u.get("department_id")}
+            {"id": u["id"], "name": u["name"], "email": u.get("email"), "role": u["role"], "department_id": u.get("department_id")}
             for u in users
         ]
 
     users = await User.find_all().to_list()
     return [
-        {"id": str(u.id), "name": u.name, "role": u.role, "department_id": u.department_id}
+        {"id": str(u.id), "name": u.name, "email": u.email, "role": u.role, "department_id": u.department_id}
         for u in users
     ]

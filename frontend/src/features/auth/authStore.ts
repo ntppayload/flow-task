@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { api } from "../../shared/api/client";
+import type { User } from "./types";
 
 export type { UserRole } from "./types";
 export type { User } from "./types";

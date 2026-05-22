@@ -1,11 +1,198 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700&display=swap");
+
+:root {
+  --tf-bg: #f4f1e8;
+  --tf-bg-soft: #fbf8ef;
+  --tf-panel: rgba(255, 252, 243, 0.9);
+  --tf-panel-solid: #fffaf0;
+  --tf-ink: #1d2925;
+  --tf-muted: #6e7d76;
+  --tf-line: rgba(29, 41, 37, 0.12);
+  --tf-teal: #0f766e;
+  --tf-teal-dark: #0b4f4a;
+  --tf-coral: #ef6a4d;
+  --tf-gold: #d99a25;
+  --tf-red: #c2412d;
+  --tf-shadow: 0 24px 70px rgba(45, 58, 48, 0.14);
+  --tf-radius: 28px;
+}
+
 * {
-  margin: 0;
-  padding: 0;
   box-sizing: border-box;
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  margin: 0;
+  min-width: 320px;
+  color: var(--tf-ink);
+  background:
+    radial-gradient(circle at 8% 8%, rgba(239, 106, 77, 0.2), transparent 28%),
+    radial-gradient(circle at 86% 2%, rgba(15, 118, 110, 0.18), transparent 24%),
+    linear-gradient(135deg, #f7f0df 0%, #f3f5ee 42%, #eaf3ef 100%);
+  font-family: "Manrope", "IBM Plex Sans", "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+.app-frame {
+  min-height: 100vh;
+}
+
+.app-header {
+  background: rgba(255, 250, 240, 0.78);
+  border-bottom: 1px solid var(--tf-line);
+  backdrop-filter: blur(18px);
+}
+
+.app-navbar {
+  background: rgba(255, 250, 240, 0.76);
+  border-right: 1px solid var(--tf-line);
+  backdrop-filter: blur(18px);
+}
+
+.brand-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  color: #fff;
+  font-weight: 800;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--tf-teal), var(--tf-coral));
+  box-shadow: 0 14px 35px rgba(15, 118, 110, 0.25);
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  color: var(--tf-muted);
+  text-decoration: none;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  transition: transform 160ms ease, background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.nav-link:hover {
+  color: var(--tf-ink);
+  background: rgba(15, 118, 110, 0.08);
+  transform: translateX(2px);
+}
+
+.nav-link-active {
+  color: var(--tf-teal-dark);
+  background: rgba(15, 118, 110, 0.12);
+  border-color: rgba(15, 118, 110, 0.2);
+  font-weight: 800;
+}
+
+.page-shell {
+  display: grid;
+  gap: 22px;
+  animation: page-in 360ms ease both;
+}
+
+.page-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 28px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius);
+  background:
+    linear-gradient(135deg, rgba(255, 250, 240, 0.94), rgba(235, 247, 242, 0.9)),
+    radial-gradient(circle at 88% 18%, rgba(239, 106, 77, 0.22), transparent 28%);
+  box-shadow: var(--tf-shadow);
+}
+
+.page-hero::after {
+  position: absolute;
+  right: -40px;
+  bottom: -70px;
+  width: 220px;
+  height: 220px;
+  content: "";
+  border-radius: 999px;
+  background: rgba(15, 118, 110, 0.12);
+}
+
+.glass-card {
+  border: 1px solid var(--tf-line) !important;
+  background: var(--tf-panel) !important;
+  box-shadow: 0 18px 45px rgba(45, 58, 48, 0.09);
+  backdrop-filter: blur(18px);
+}
+
+.metric-card {
+  overflow: hidden;
+  min-height: 132px;
+}
+
+.metric-accent {
+  width: 52px;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--tf-teal), var(--tf-coral));
+}
+
+.kanban-lane {
+  min-width: 290px;
+  min-height: 560px;
+  border: 1px solid var(--tf-line);
+  border-radius: 24px;
+  background: rgba(255, 250, 240, 0.68);
+}
+
+.task-card {
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.task-card:hover {
+  border-color: rgba(15, 118, 110, 0.28) !important;
+  box-shadow: 0 16px 38px rgba(45, 58, 48, 0.14);
+  transform: translateY(-2px);
+}
+
+.soft-table {
+  overflow: hidden;
+  border: 1px solid var(--tf-line);
+  border-radius: 22px;
+  background: var(--tf-panel);
+}
+
+.login-shell {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 32px 16px;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .page-hero {
+    padding: 22px;
+  }
+
+  .kanban-lane {
+    min-width: 260px;
+  }
 }

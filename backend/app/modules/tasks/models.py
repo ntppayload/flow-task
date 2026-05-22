@@ -18,7 +18,7 @@ class Task(Document):
     created_by: str
     created_at: str = Field(default_factory=lambda: datetime.now().isoformat())
     updated_at: str = Field(default_factory=lambda: datetime.now().isoformat())
-    history: list[dict] = []
+    history: list[dict] = Field(default_factory=list)
 
     class Settings:
         name = "tasks"

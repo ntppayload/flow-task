@@ -4,16 +4,12 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     mongodb_uri: str = "mongodb://localhost:27017/taskflow"
     ai_enabled: bool = True
-    ai_provider: str = "openrouter"
-    openrouter_api_key: str = ""
-    openrouter_model: str = "qwen/qwen3.6"
-    ollama_url: str = "http://localhost:11434"
-    ollama_model: str = "qwen2.5:7b"
+    ai_provider: str = "stub"
     telegram_enabled: bool = False
     telegram_bot_token: str = ""
     seed_data: bool = True
     log_level: str = "debug"
-    cors_origins: str = "http://localhost:5173,http://localhost:3000"
+    cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173,http://localhost:3000"
     mock_db: bool = False
 
     @property

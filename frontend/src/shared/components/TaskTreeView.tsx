@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Table, Badge, ActionIcon, Text } from "@mantine/core";
+import { ActionIcon, Badge, Group, Table, Text } from "@mantine/core";
 
 const statusColors: Record<string, string> = {
   new: "gray",
-  in_progress: "blue",
+  in_progress: "teal",
   in_review: "yellow",
   done: "green",
   overdue: "red",
@@ -57,40 +57,43 @@ export default function TaskTreeView({ tasks, level = 0 }: TaskTreeViewProps) {
 }
 
 function TaskRow({ task, level }: { task: TaskNode; level: number }) {
-  const [opened, setOpened] = useState(false);
+  const [opened, setOpened] = useState(level < 1);
   const hasChildren = task.children && task.children.length > 0;
 
   return (
     <>
-      <Table.Tr style={{ backgroundColor: level > 0 ? "#f8f9fa" : undefined }}>
-        <Table.Td style={{ paddingLeft: `${level * 24 + 12}px` }}>
-          {hasChildren && (
-            <ActionIcon
-              variant="subtle"
-              size="sm"
-              onClick={() => setOpened(!opened)}
-              style={{ marginRight: 4 }}
-            >
-              {opened ? "▼" : "▶"}
-            </ActionIcon>
-          )}
-          {!hasChildren && <span style={{ width: 20, display: "inline-block" }} />}
-          <Text size="sm" fw={level === 0 ? 600 : 400}>
-            {task.title}
-          </Text>
+      <Table.Tr>
+        <Table.Td style={{ paddingLeft: `${level * 28 + 16}px` }}>
+          <Group gap="xs" wrap="nowrap">
+            {hasChildren ? (
+              <ActionIcon variant="light" color="teal" size="sm" onClick={() => setOpened(!opened)}>
+                {opened ? "−" : "+"}
+              </ActionIcon>
+            ) : (
+              <span style={{ width: 28 }} />
+            )}
+            <div>
+              <Text size="sm" fw={level === 0 ? 900 : 600}>
+                {task.title}
+              </Text>
+              {hasChildren && (
+                <Text size="xs" c="dimmed">
+                  дочерних задач: {task.children.length}
+                </Text>
+              )}
+            </div>
+          </Group>
         </Table.Td>
         <Table.Td>
-          <Badge color={statusColors[task.status]}>
-            {statusLabels[task.status]}
+          <Badge color={statusColors[task.status]} variant="light">
+            {statusLabels[task.status] || task.status}
           </Badge>
         </Table.Td>
-        <Table.Td>{priorityLabels[task.priority]}</Table.Td>
-        <Table.Td>{periodLabels[task.period]}</Table.Td>
-        <Table.Td>{task.deadline || "—"}</Table.Td>
+        <Table.Td>{priorityLabels[task.priority] || task.priority}</Table.Td>
+        <Table.Td>{periodLabels[task.period] || task.period}</Table.Td>
+        <Table.Td>{task.deadline || "без срока"}</Table.Td>
       </Table.Tr>
-      {hasChildren && opened && (
-        <TaskTreeView tasks={task.children} level={level + 1} />
-      )}
+      {hasChildren && opened && <TaskTreeView tasks={task.children} level={level + 1} />}
     </>
   );
 }

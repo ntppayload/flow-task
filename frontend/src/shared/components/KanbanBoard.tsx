@@ -1,31 +1,15 @@
-import { useState } from "react";
-import {
-  Card,
-  Text,
-  Badge,
-  Group,
-  ActionIcon,
-  Tooltip,
-  Paper,
-  Stack,
-} from "@mantine/core";
-import { useTaskStore, type Task } from "../../features/tasks/taskStore";
-import { api } from "../../shared/api/client";
+import { useEffect, useMemo, useState } from "react";
+import { Alert, Badge, Card, Group, Paper, ScrollArea, Stack, Text, Tooltip, ActionIcon } from "@mantine/core";
+import { api } from "../api/client";
+import { useTaskStore, type Task, type TaskStatus } from "../../features/tasks/taskStore";
 
-const columns = [
-  { key: "new", label: "Новые", color: "gray" },
-  { key: "in_progress", label: "В работе", color: "blue" },
-  { key: "in_review", label: "На согласовании", color: "yellow" },
-  { key: "done", label: "Выполнены", color: "green" },
-  { key: "overdue", label: "Просрочены", color: "red" },
+const columns: Array<{ key: TaskStatus; label: string; hint: string; color: string }> = [
+  { key: "new", label: "Новые", hint: "ожидают старта", color: "gray" },
+  { key: "in_progress", label: "В работе", hint: "активное исполнение", color: "teal" },
+  { key: "in_review", label: "Согласование", hint: "нужна проверка", color: "yellow" },
+  { key: "done", label: "Готово", hint: "закрытый объем", color: "green" },
+  { key: "overdue", label: "Просрочено", hint: "риск по срокам", color: "red" },
 ];
-
-const priorityColors: Record<string, string> = {
-  low: "gray",
-  medium: "blue",
-  high: "orange",
-  critical: "red",
-};
 
 const priorityLabels: Record<string, string> = {
   low: "Низкий",
@@ -34,143 +18,180 @@ const priorityLabels: Record<string, string> = {
   critical: "Критический",
 };
 
-const statusOrder = ["new", "in_progress", "in_review", "done", "overdue"];
+const priorityColors: Record<string, string> = {
+  low: "gray",
+  medium: "teal",
+  high: "orange",
+  critical: "red",
+};
+
+interface UserLite {
+  id: string;
+  name: string;
+}
+
+const statusOrder = columns.map((column) => column.key);
 
 export default function KanbanBoard() {
   const tasks = useTaskStore((state) => state.tasks);
   const updateTask = useTaskStore((state) => state.updateTask);
-  const [draggedTask, setDraggedTask] = useState<string | null>(null);
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [users, setUsers] = useState<UserLite[]>([]);
 
-  const handleDragStart = (taskId: string) => {
-    setDraggedTask(taskId);
-  };
+  useEffect(() => {
+    api.get<UserLite[]>("/api/users").then(({ data }) => setUsers(data)).catch(() => setUsers([]));
+  }, []);
 
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-  };
+  const userNameById = useMemo(
+    () => Object.fromEntries(users.map((user) => [user.id, user.name])),
+    [users]
+  );
 
-  const handleDrop = async (newStatus: string) => {
-    if (!draggedTask) return;
-    const task = tasks.find((t) => t.id === draggedTask);
-    if (task && task.status !== newStatus) {
-      const oldStatus = task.status;
-      updateTask(draggedTask, { status: newStatus });
-      try {
-        await api.put(`/api/tasks/${draggedTask}`, { status: newStatus });
-      } catch {
-        updateTask(draggedTask, { status: oldStatus });
-        setError("Не удалось обновить статус");
-        setTimeout(() => setError(null), 3000);
-      }
+  const moveTaskToStatus = async (task: Task, newStatus: TaskStatus) => {
+    if (task.status === newStatus) return;
+
+    const oldStatus = task.status;
+    updateTask(task.id, { status: newStatus });
+    setError(null);
+
+    try {
+      await api.put(`/api/tasks/${task.id}`, { status: newStatus });
+    } catch {
+      updateTask(task.id, { status: oldStatus });
+      setError("Не удалось обновить статус. Изменение откатили локально.");
+      window.setTimeout(() => setError(null), 3500);
     }
-    setDraggedTask(null);
   };
 
-  const moveTask = async (taskId: string, direction: "left" | "right") => {
-    const task = tasks.find((t) => t.id === taskId);
-    if (!task) return;
+  const handleDrop = async (newStatus: TaskStatus) => {
+    if (!draggedTaskId) return;
+    const task = tasks.find((item) => item.id === draggedTaskId);
+    setDraggedTaskId(null);
+    if (task) await moveTaskToStatus(task, newStatus);
+  };
+
+  const moveTask = async (task: Task, direction: "left" | "right") => {
     const currentIndex = statusOrder.indexOf(task.status);
-    const newIndex = direction === "right" ? currentIndex + 1 : currentIndex - 1;
-    if (newIndex >= 0 && newIndex < statusOrder.length) {
-      const newStatus = statusOrder[newIndex];
-      const oldStatus = task.status;
-      updateTask(taskId, { status: newStatus });
-      try {
-        await api.put(`/api/tasks/${taskId}`, { status: newStatus });
-      } catch {
-        updateTask(taskId, { status: oldStatus });
-        setError("Не удалось обновить статус");
-        setTimeout(() => setError(null), 3000);
-      }
-    }
+    const nextIndex = direction === "right" ? currentIndex + 1 : currentIndex - 1;
+    const nextStatus = statusOrder[nextIndex];
+    if (nextStatus) await moveTaskToStatus(task, nextStatus);
   };
 
-  if (tasks.length === 0) return <Text c="dimmed">Нет задач для отображения</Text>;
+  if (tasks.length === 0) {
+    return (
+      <Paper className="glass-card" radius="xl" p="xl">
+        <Text fw={900}>На доске пока нет задач</Text>
+        <Text c="dimmed">Создайте первую задачу или сбросьте фильтры.</Text>
+      </Paper>
+    );
+  }
 
   return (
-    <div style={{ overflowX: "auto" }}>
-      {error && <Text c="red" size="sm" mb="sm">{error}</Text>}
-      <Group gap="md" align="flex-start" wrap="nowrap" style={{ minWidth: "100%" }}>
-        {columns.map((col) => {
-          const colTasks = tasks.filter((t) => t.status === col.key);
-          return (
-            <Paper
-              key={col.key}
-              withBorder
-              p="md"
-              radius="md"
-              style={{
-                width: 280,
-                minHeight: 400,
-                backgroundColor: col.key === draggedTask ? "#f0f0f0" : undefined,
-              }}
-              onDragOver={handleDragOver}
-              onDrop={() => handleDrop(col.key)}
-            >
-              <Group justify="space-between" mb="md">
-                <Text fw={700} size="sm">
-                  {col.label}
-                </Text>
-                <Badge color={col.color} variant="light">
-                  {colTasks.length}
-                </Badge>
-              </Group>
+    <Stack gap="md">
+      {error && (
+        <Alert color="red" title="Канбан не синхронизировался">
+          {error}
+        </Alert>
+      )}
 
-              <Stack gap="sm">
-                {colTasks.map((task) => (
-                  <Card
-                    key={task.id}
-                    withBorder
-                    padding="sm"
-                    radius="md"
-                    shadow="sm"
-                    draggable
-                    onDragStart={() => handleDragStart(task.id)}
-                    style={{ cursor: "grab" }}
-                  >
-                    <Group justify="space-between" mb="xs">
-                      <Badge color={priorityColors[task.priority]} size="xs">
-                        {priorityLabels[task.priority]}
-                      </Badge>
-                      <Group gap={2}>
-                        <Tooltip label="Влево">
-                          <ActionIcon
-                            size="xs"
-                            variant="subtle"
-                            disabled={statusOrder.indexOf(task.status) === 0}
-                            onClick={() => moveTask(task.id, "left")}
-                          >
-                            ←
-                          </ActionIcon>
-                        </Tooltip>
-                        <Tooltip label="Вправо">
-                          <ActionIcon
-                            size="xs"
-                            variant="subtle"
-                            disabled={statusOrder.indexOf(task.status) === statusOrder.length - 1}
-                            onClick={() => moveTask(task.id, "right")}
-                          >
-                            →
-                          </ActionIcon>
-                        </Tooltip>
-                      </Group>
-                    </Group>
-                    <Text size="sm" fw={500} mb="xs">
-                      {task.title}
+      <ScrollArea type="hover" offsetScrollbars>
+        <Group gap="md" align="flex-start" wrap="nowrap" pb="sm">
+          {columns.map((column) => {
+            const laneTasks = tasks.filter((task) => task.status === column.key);
+            const isDropTarget = Boolean(draggedTaskId);
+
+            return (
+              <Paper
+                key={column.key}
+                className="kanban-lane"
+                p="md"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={() => handleDrop(column.key)}
+                style={{
+                  outline: isDropTarget ? "2px dashed rgba(15, 118, 110, 0.2)" : undefined,
+                  outlineOffset: -8,
+                }}
+              >
+                <Group justify="space-between" align="flex-start" mb="md">
+                  <div>
+                    <Text fw={900}>{column.label}</Text>
+                    <Text size="xs" c="dimmed">
+                      {column.hint}
                     </Text>
-                    {task.deadline && (
-                      <Text size="xs" c="dimmed">
-                        Дедлайн: {task.deadline}
+                  </div>
+                  <Badge color={column.color} variant="light">
+                    {laneTasks.length}
+                  </Badge>
+                </Group>
+
+                <Stack gap="sm">
+                  {laneTasks.map((task) => (
+                    <Card
+                      key={task.id}
+                      className="task-card"
+                      withBorder
+                      radius="xl"
+                      p="md"
+                      draggable
+                      onDragStart={() => setDraggedTaskId(task.id)}
+                      onDragEnd={() => setDraggedTaskId(null)}
+                      style={{ cursor: "grab", opacity: draggedTaskId === task.id ? 0.55 : 1 }}
+                    >
+                      <Group justify="space-between" mb="sm">
+                        <Badge color={priorityColors[task.priority]} variant="light">
+                          {priorityLabels[task.priority]}
+                        </Badge>
+                        <Group gap={4}>
+                          <Tooltip label="Переместить левее">
+                            <ActionIcon
+                              size="sm"
+                              variant="subtle"
+                              color="dark"
+                              disabled={statusOrder.indexOf(task.status) === 0}
+                              onClick={() => moveTask(task, "left")}
+                            >
+                              ←
+                            </ActionIcon>
+                          </Tooltip>
+                          <Tooltip label="Переместить правее">
+                            <ActionIcon
+                              size="sm"
+                              variant="subtle"
+                              color="dark"
+                              disabled={statusOrder.indexOf(task.status) === statusOrder.length - 1}
+                              onClick={() => moveTask(task, "right")}
+                            >
+                              →
+                            </ActionIcon>
+                          </Tooltip>
+                        </Group>
+                      </Group>
+
+                      <Text fw={900} mb={6} lineClamp={2}>
+                        {task.title}
                       </Text>
-                    )}
-                  </Card>
-                ))}
-              </Stack>
-            </Paper>
-          );
-        })}
-      </Group>
-    </div>
+                      {task.description && (
+                        <Text size="sm" c="dimmed" lineClamp={2} mb="sm">
+                          {task.description}
+                        </Text>
+                      )}
+                      <Group justify="space-between" mt="sm">
+                        <Text size="xs" c="dimmed">
+                          {userNameById[task.assignee_id] || task.assignee_id}
+                        </Text>
+                        <Text size="xs" c={task.status === "overdue" ? "red" : "dimmed"}>
+                          {task.deadline || "без срока"}
+                        </Text>
+                      </Group>
+                    </Card>
+                  ))}
+                </Stack>
+              </Paper>
+            );
+          })}
+        </Group>
+      </ScrollArea>
+    </Stack>
   );
 }

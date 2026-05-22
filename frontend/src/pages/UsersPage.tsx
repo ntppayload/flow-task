@@ -1,31 +1,34 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  Container,
-  Title,
-  Table,
-  Badge,
-  Text,
-  Button,
-  Group,
-  Modal,
-  TextInput,
-  Select,
-  Stack,
   ActionIcon,
   Alert,
+  Avatar,
+  Badge,
+  Button,
+  Container,
+  Group,
+  Modal,
+  Paper,
+  Select,
+  SimpleGrid,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  Title,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { useUserStore } from "../features/auth/userStore";
 import { useDepartmentStore } from "../features/auth/departmentStore";
-import type { User, UserRole } from "../features/auth/types";
+import { useUserStore } from "../features/auth/userStore";
+import type { UserRole } from "../features/auth/types";
 
-const roleColors: Record<string, string> = {
+const roleColors: Record<UserRole, string> = {
   employee: "gray",
-  team_lead: "blue",
+  team_lead: "teal",
   admin: "red",
 };
 
-const roleLabels: Record<string, string> = {
+const roleLabels: Record<UserRole, string> = {
   employee: "Сотрудник",
   team_lead: "Руководитель",
   admin: "Администратор",
@@ -36,68 +39,128 @@ export default function UsersPage() {
   const loading = useUserStore((state) => state.loading);
   const fetchUsers = useUserStore((state) => state.fetchUsers);
   const deleteUser = useUserStore((state) => state.deleteUser);
-
   const departments = useDepartmentStore((state) => state.departments);
   const fetchDepartments = useDepartmentStore((state) => state.fetchDepartments);
-
   const [opened, { open, close }] = useDisclosure(false);
 
   useEffect(() => {
     fetchUsers();
     fetchDepartments();
-  }, []);
+  }, [fetchUsers, fetchDepartments]);
 
-  const getDepartmentName = (deptId: string | null) => {
-    if (!deptId) return "—";
-    const dept = departments.find((d) => d.id === deptId);
-    return dept?.name || deptId;
-  };
+  const departmentNameById = useMemo(
+    () => Object.fromEntries(departments.map((department) => [department.id, department.name])),
+    [departments]
+  );
+
+  const roleStats = useMemo(
+    () =>
+      users.reduce<Record<UserRole, number>>(
+        (acc, user) => {
+          acc[user.role] += 1;
+          return acc;
+        },
+        { employee: 0, team_lead: 0, admin: 0 }
+      ),
+    [users]
+  );
 
   return (
-    <Container fluid>
-      <Group justify="space-between" mb="md">
-        <Title order={2}>Пользователи</Title>
-        <Button onClick={open}>Добавить пользователя</Button>
-      </Group>
+    <Container fluid className="page-shell">
+      <section className="page-hero">
+        <Group justify="space-between" align="flex-start" wrap="wrap">
+          <div>
+            <Badge color="teal" variant="light" mb="md">
+              команда
+            </Badge>
+            <Title order={1}>Пользователи и роли</Title>
+            <Text c="dimmed" size="lg" maw={720} mt="sm">
+              Административный экран для управления тестовой командой. После внедрения настоящей
+              авторизации здесь будет управление доступами, отделами и привязкой Telegram.
+            </Text>
+          </div>
+          <Button color="teal" radius="xl" onClick={open}>
+            Добавить пользователя
+          </Button>
+        </Group>
+      </section>
 
-      {loading ? (
-        <Text c="dimmed">Загрузка...</Text>
-      ) : users.length === 0 ? (
-        <Text c="dimmed">Пользователей пока нет.</Text>
-      ) : (
-        <Table striped highlightOnHover>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Имя</Table.Th>
-              <Table.Th>Email</Table.Th>
-              <Table.Th>Роль</Table.Th>
-              <Table.Th>Отдел</Table.Th>
-              <Table.Th>Действия</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {users.map((user) => (
-              <Table.Tr key={user.id}>
-                <Table.Td>{user.name}</Table.Td>
-                <Table.Td>{user.email}</Table.Td>
-                <Table.Td>
-                  <Badge color={roleColors[user.role]}>
-                    {roleLabels[user.role]}
-                  </Badge>
-                </Table.Td>
-                <Table.Td>{getDepartmentName(user.department_id)}</Table.Td>
-                <Table.Td>
-                  <ActionIcon color="red" variant="light" onClick={() => deleteUser(user.id)}>
-                    ×
-                  </ActionIcon>
-                </Table.Td>
+      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+        {(Object.keys(roleLabels) as UserRole[]).map((role) => (
+          <Paper key={role} className="glass-card" radius="xl" p="lg">
+            <Group justify="space-between">
+              <div>
+                <Text c="dimmed" size="sm">
+                  Роль
+                </Text>
+                <Text fw={900}>{roleLabels[role]}</Text>
+              </div>
+              <Badge color={roleColors[role]} size="xl" variant="light">
+                {roleStats[role]}
+              </Badge>
+            </Group>
+          </Paper>
+        ))}
+      </SimpleGrid>
+
+      <div className="soft-table">
+        {loading ? (
+          <Text p="lg" c="dimmed">
+            Загрузка пользователей...
+          </Text>
+        ) : users.length === 0 ? (
+          <Alert color="gray" title="Пользователей нет">
+            Добавьте первого пользователя.
+          </Alert>
+        ) : (
+          <Table striped highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Пользователь</Table.Th>
+                <Table.Th>Email</Table.Th>
+                <Table.Th>Роль</Table.Th>
+                <Table.Th>Отдел</Table.Th>
+                <Table.Th>Telegram</Table.Th>
+                <Table.Th />
               </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      )}
+            </Table.Thead>
+            <Table.Tbody>
+              {users.map((user) => (
+                <Table.Tr key={user.id}>
+                  <Table.Td>
+                    <Group gap="sm">
+                      <Avatar color={roleColors[user.role]} radius="xl">
+                        {user.name.charAt(0)}
+                      </Avatar>
+                      <div>
+                        <Text fw={900}>{user.name}</Text>
+                        <Text size="xs" c="dimmed">
+                          {user.id}
+                        </Text>
+                      </div>
+                    </Group>
+                  </Table.Td>
+                  <Table.Td>{user.email}</Table.Td>
+                  <Table.Td>
+                    <Badge color={roleColors[user.role]} variant="light">
+                      {roleLabels[user.role]}
+                    </Badge>
+                  </Table.Td>
+                  <Table.Td>{user.department_id ? departmentNameById[user.department_id] || user.department_id : "без отдела"}</Table.Td>
+                  <Table.Td>{user.telegram_id || "не привязан"}</Table.Td>
+                  <Table.Td>
+                    <ActionIcon color="red" variant="light" onClick={() => deleteUser(user.id)}>
+                      ×
+                    </ActionIcon>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        )}
+      </div>
 
-      <Modal opened={opened} onClose={close} title="Новый пользователь">
+      <Modal opened={opened} onClose={close} title="Новый пользователь" radius="xl">
         <UserForm onClose={close} />
       </Modal>
     </Container>
@@ -112,24 +175,23 @@ function UserForm({ onClose }: { onClose: () => void }) {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
     setSubmitting(true);
     setFormError(null);
-    const form = e.currentTarget;
-    const formData = new FormData(form);
+    const formData = new FormData(event.currentTarget);
 
     try {
       await createUser({
-        name: formData.get("name") as string,
-        email: formData.get("email") as string,
+        name: String(formData.get("name") || ""),
+        email: String(formData.get("email") || ""),
         role,
         department_id: department,
-        telegram_id: null,
+        telegram_id: String(formData.get("telegram_id") || "") || null,
       });
       onClose();
     } catch {
-      setFormError("Не удалось создать пользователя");
+      setFormError("Не удалось создать пользователя.");
     } finally {
       setSubmitting(false);
     }
@@ -137,7 +199,7 @@ function UserForm({ onClose }: { onClose: () => void }) {
 
   return (
     <form onSubmit={handleSubmit}>
-      <Stack>
+      <Stack gap="md">
         {formError && <Alert color="red">{formError}</Alert>}
         <TextInput name="name" label="Имя" required />
         <TextInput name="email" label="Email" type="email" required />
@@ -149,22 +211,23 @@ function UserForm({ onClose }: { onClose: () => void }) {
             { value: "admin", label: "Администратор" },
           ]}
           value={role}
-          onChange={(val) => val && setRole(val as UserRole)}
+          onChange={(value) => value && setRole(value as UserRole)}
           required
         />
         <Select
           label="Отдел"
-          data={departments.map((d) => ({ value: d.id, label: d.name }))}
-          placeholder="Выберите отдел"
+          data={departments.map((departmentItem) => ({ value: departmentItem.id, label: departmentItem.name }))}
           value={department}
-          onChange={(val) => setDepartment(val)}
+          onChange={setDepartment}
+          searchable
           clearable
         />
+        <TextInput name="telegram_id" label="Telegram ID" placeholder="опционально" />
         <Group justify="flex-end">
-          <Button variant="default" onClick={onClose}>
+          <Button variant="default" radius="xl" onClick={onClose}>
             Отмена
           </Button>
-          <Button type="submit" loading={submitting}>
+          <Button type="submit" color="teal" radius="xl" loading={submitting}>
             Создать
           </Button>
         </Group>

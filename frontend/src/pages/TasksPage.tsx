@@ -1,44 +1,54 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  Container,
-  Title,
-  Table,
-  Badge,
-  Text,
-  Group,
-  Button,
-  Modal,
-  TextInput,
-  Select,
-  Stack,
-  Textarea,
-  Loader,
   ActionIcon,
-  Tooltip,
-  Timeline,
-  Tabs,
   Alert,
+  Badge,
+  Button,
+  Container,
+  Group,
+  Loader,
+  Modal,
+  Select,
+  SimpleGrid,
+  Stack,
+  Table,
+  Tabs,
+  Text,
+  TextInput,
+  Textarea,
+  Timeline,
+  Title,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { useTaskStore, type Task } from "../features/tasks/taskStore";
-import { useAuthStore } from "../features/auth/authStore";
 import { api } from "../shared/api/client";
-import TaskFilters from "../shared/components/TaskFilters";
-import PeriodSelector from "../shared/components/PeriodSelector";
-import TaskTreeView from "../shared/components/TaskTreeView";
 import KanbanBoard from "../shared/components/KanbanBoard";
+import PeriodSelector from "../shared/components/PeriodSelector";
+import TaskFilters from "../shared/components/TaskFilters";
+import TaskTreeView from "../shared/components/TaskTreeView";
+import { useAuthStore } from "../features/auth/authStore";
+import {
+  useTaskStore,
+  type Task,
+  type TaskPeriod,
+  type TaskPriority,
+  type TaskStatus,
+} from "../features/tasks/taskStore";
 
 type PeriodType = "year" | "quarter" | "month" | "week";
+type TaskNode = Task & { children: TaskNode[] };
 
-const statusColors: Record<string, string> = {
-  new: "gray",
-  in_progress: "blue",
-  in_review: "yellow",
-  done: "green",
-  overdue: "red",
-};
+interface UserLite {
+  id: string;
+  name: string;
+  department_id?: string | null;
+}
 
-const statusLabels: Record<string, string> = {
+interface DepartmentLite {
+  id: string;
+  name: string;
+}
+
+const statusLabels: Record<TaskStatus, string> = {
   new: "Новая",
   in_progress: "В работе",
   in_review: "На согласовании",
@@ -46,219 +56,464 @@ const statusLabels: Record<string, string> = {
   overdue: "Просрочена",
 };
 
-const priorityLabels: Record<string, string> = {
+const statusColors: Record<TaskStatus, string> = {
+  new: "gray",
+  in_progress: "teal",
+  in_review: "yellow",
+  done: "green",
+  overdue: "red",
+};
+
+const priorityLabels: Record<TaskPriority, string> = {
   low: "Низкий",
   medium: "Средний",
   high: "Высокий",
   critical: "Критический",
 };
 
-const periodLabels: Record<string, string> = {
+const priorityColors: Record<TaskPriority, string> = {
+  low: "gray",
+  medium: "teal",
+  high: "orange",
+  critical: "red",
+};
+
+const periodLabels: Record<TaskPeriod, string> = {
   year: "Год",
   quarter: "Квартал",
   month: "Месяц",
   week: "Неделя",
 };
 
-type TaskNode = Task & { children: TaskNode[] };
+const canManageTask = (role?: string) => role === "admin" || role === "team_lead";
 
 export default function TasksPage() {
   const tasks = useTaskStore((state) => state.tasks);
   const loading = useTaskStore((state) => state.loading);
-  const fetchTasks = useTaskStore((state) => state.fetchTasks);
   const filters = useTaskStore((state) => state.filters);
+  const fetchTasks = useTaskStore((state) => state.fetchTasks);
   const addTask = useTaskStore((state) => state.addTask);
+  const patchTask = useTaskStore((state) => state.updateTask);
+  const removeTask = useTaskStore((state) => state.deleteTask);
   const user = useAuthStore((state) => state.user);
-  const [opened, { open, close }] = useDisclosure(false);
-  const [historyOpened, { open: openHistory, close: closeHistory }] = useDisclosure(false);
+  const [createOpened, { open: openCreate, close: closeCreate }] = useDisclosure(false);
+  const [detailsOpened, { open: openDetails, close: closeDetails }] = useDisclosure(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [taskHistory, setTaskHistory] = useState<Task["history"]>([]);
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodType>("week");
   const [hierarchyTasks, setHierarchyTasks] = useState<TaskNode[]>([]);
+  const [users, setUsers] = useState<UserLite[]>([]);
+  const [departments, setDepartments] = useState<DepartmentLite[]>([]);
 
   useEffect(() => {
     fetchTasks();
-  }, [filters]);
+  }, [fetchTasks, filters]);
 
   useEffect(() => {
-    api.get<TaskNode[]>(`/api/analytics/hierarchy?period=${selectedPeriod}`)
+    Promise.all([api.get<UserLite[]>("/api/users"), api.get<DepartmentLite[]>("/api/departments")])
+      .then(([usersRes, departmentsRes]) => {
+        setUsers(usersRes.data);
+        setDepartments(departmentsRes.data);
+      })
+      .catch(() => {
+        setUsers([]);
+        setDepartments([]);
+      });
+  }, []);
+
+  useEffect(() => {
+    api
+      .get<TaskNode[]>(`/api/analytics/hierarchy?period=${selectedPeriod}`)
       .then(({ data }) => setHierarchyTasks(data))
       .catch(() => setHierarchyTasks([]));
-  }, [selectedPeriod]);
+  }, [selectedPeriod, tasks.length]);
 
-  const handleViewHistory = async (task: Task) => {
+  const userNameById = useMemo(
+    () => Object.fromEntries(users.map((item) => [item.id, item.name])),
+    [users]
+  );
+
+  const departmentNameById = useMemo(
+    () => Object.fromEntries(departments.map((item) => [item.id, item.name])),
+    [departments]
+  );
+
+  const loadHistory = async (task: Task) => {
     setSelectedTask(task);
     try {
-      const { data } = await api.get(`/api/tasks/${task.id}/history`);
-      setTaskHistory(data);
-      openHistory();
+      const { data } = await api.get<Task["history"]>(`/api/tasks/${task.id}/history`);
+      setTaskHistory(data || []);
     } catch {
       setTaskHistory([]);
-      openHistory();
     }
+    openDetails();
   };
 
-  if (loading) {
-    return (
-      <Container fluid>
-        <Loader />
-      </Container>
-    );
-  }
+  const handleUpdated = (task: Task) => {
+    patchTask(task.id, task);
+    setSelectedTask(task);
+    setTaskHistory(task.history || []);
+  };
+
+  const handleDeleted = async (task: Task) => {
+    await api.delete(`/api/tasks/${task.id}`);
+    removeTask(task.id);
+    closeDetails();
+  };
 
   return (
-    <Container fluid>
-      <Group justify="space-between" mb="md">
-        <Title order={2}>Задачи</Title>
-        <Button onClick={open}>Создать задачу</Button>
-      </Group>
+    <Container fluid className="page-shell">
+      <section className="page-hero">
+        <Group justify="space-between" align="flex-start" wrap="wrap">
+          <div>
+            <Badge color="teal" variant="light" mb="md">
+              рабочая доска
+            </Badge>
+            <Title order={1}>Задачи, канбан и иерархия планов</Title>
+            <Text c="dimmed" size="lg" maw={760} mt="sm">
+              Единый экран для постановки задач, контроля статусов, комментариев и перехода между
+              канбаном, списком и деревом год-квартал-месяц-неделя.
+            </Text>
+          </div>
+          {canManageTask(user?.role) && (
+            <Button size="md" radius="xl" color="teal" onClick={openCreate}>
+              Создать задачу
+            </Button>
+          )}
+        </Group>
+      </section>
 
       {user && user.role !== "employee" && (
         <PeriodSelector
           selectedPeriod={selectedPeriod}
           onPeriodChange={setSelectedPeriod}
-          onPeriodDataChange={() => {}}
+          onPeriodDataChange={() => undefined}
         />
       )}
 
       <TaskFilters />
 
-      <Tabs defaultValue="kanban" mb="md">
-        <Tabs.List>
-          <Tabs.Tab value="kanban">Канбан</Tabs.Tab>
-          <Tabs.Tab value="list">Список</Tabs.Tab>
-          {user && user.role !== "employee" && <Tabs.Tab value="tree">Иерархия</Tabs.Tab>}
-        </Tabs.List>
+      {loading ? (
+        <Loader color="teal" />
+      ) : (
+        <Tabs defaultValue="kanban" keepMounted={false}>
+          <Tabs.List mb="md">
+            <Tabs.Tab value="kanban">Канбан</Tabs.Tab>
+            <Tabs.Tab value="list">Список</Tabs.Tab>
+            {user && user.role !== "employee" && <Tabs.Tab value="tree">Иерархия</Tabs.Tab>}
+          </Tabs.List>
 
-        <Tabs.Panel value="kanban" pt="md">
-          <KanbanBoard />
-        </Tabs.Panel>
-
-        <Tabs.Panel value="list" pt="md">
-          {tasks.length === 0 ? (
-            <Text c="dimmed">Задач пока нет. Создайте первую задачу.</Text>
-          ) : (
-            <Table striped highlightOnHover>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Название</Table.Th>
-                  <Table.Th>Статус</Table.Th>
-                  <Table.Th>Приоритет</Table.Th>
-                  <Table.Th>Период</Table.Th>
-                  <Table.Th>Дедлайн</Table.Th>
-                  <Table.Th>Действия</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {tasks.map((task) => (
-                  <Table.Tr key={task.id}>
-                    <Table.Td>{task.title}</Table.Td>
-                    <Table.Td>
-                      <Badge color={statusColors[task.status]}>
-                        {statusLabels[task.status]}
-                      </Badge>
-                    </Table.Td>
-                    <Table.Td>{priorityLabels[task.priority]}</Table.Td>
-                    <Table.Td>{periodLabels[task.period]}</Table.Td>
-                    <Table.Td>{task.deadline || "—"}</Table.Td>
-                    <Table.Td>
-                      <Group gap="xs">
-                        <Tooltip label="История">
-                          <ActionIcon variant="light" onClick={() => handleViewHistory(task)}>
-                            📋
-                          </ActionIcon>
-                        </Tooltip>
-                      </Group>
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          )}
-        </Tabs.Panel>
-
-        {user && user.role !== "employee" && (
-          <Tabs.Panel value="tree" pt="md">
-            {hierarchyTasks.length === 0 ? (
-              <Text c="dimmed">Нет задач для выбранного периода.</Text>
-            ) : (
-              <Table striped>
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Название</Table.Th>
-                    <Table.Th>Статус</Table.Th>
-                    <Table.Th>Приоритет</Table.Th>
-                    <Table.Th>Период</Table.Th>
-                    <Table.Th>Дедлайн</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  <TaskTreeView tasks={hierarchyTasks} />
-                </Table.Tbody>
-              </Table>
-            )}
+          <Tabs.Panel value="kanban">
+            <KanbanBoard />
           </Tabs.Panel>
-        )}
-      </Tabs>
 
-      <Modal opened={opened} onClose={close} title="Новая задача" size="lg">
-        <TaskForm onClose={close} onSubmit={addTask} selectedPeriod={selectedPeriod} />
+          <Tabs.Panel value="list">
+            <TaskList
+              tasks={tasks}
+              userNameById={userNameById}
+              departmentNameById={departmentNameById}
+              onOpen={loadHistory}
+            />
+          </Tabs.Panel>
+
+          {user && user.role !== "employee" && (
+            <Tabs.Panel value="tree">
+              {hierarchyTasks.length === 0 ? (
+                <Alert color="gray" title="Нет данных">
+                  Для выбранного периода пока нет задач или связей иерархии.
+                </Alert>
+              ) : (
+                <div className="soft-table">
+                  <Table striped>
+                    <Table.Thead>
+                      <Table.Tr>
+                        <Table.Th>Название</Table.Th>
+                        <Table.Th>Статус</Table.Th>
+                        <Table.Th>Приоритет</Table.Th>
+                        <Table.Th>Период</Table.Th>
+                        <Table.Th>Дедлайн</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      <TaskTreeView tasks={hierarchyTasks} />
+                    </Table.Tbody>
+                  </Table>
+                </div>
+              )}
+            </Tabs.Panel>
+          )}
+        </Tabs>
+      )}
+
+      <Modal opened={createOpened} onClose={closeCreate} title="Новая задача" size="lg" radius="xl">
+        <TaskForm
+          mode="create"
+          users={users}
+          departments={departments}
+          tasks={tasks}
+          selectedPeriod={selectedPeriod}
+          onClose={closeCreate}
+          onSubmit={(task) => {
+            addTask(task);
+            closeCreate();
+          }}
+        />
       </Modal>
 
-      <Modal opened={historyOpened} onClose={closeHistory} title={`История: ${selectedTask?.title ?? "Задача"}`} size="lg">
-        {taskHistory && taskHistory.length > 0 ? (
-          <Timeline active={taskHistory.length - 1} bulletSize={24} lineWidth={2}>
-            {taskHistory.map((entry) => (
-              <Timeline.Item key={entry.timestamp + entry.action} bullet={entry.action ? entry.action[0].toUpperCase() : "?"} title={entry.action}>
-                <Text size="sm" c="dimmed">
-                  {new Date(entry.timestamp).toLocaleString("ru-RU")}
-                </Text>
-                {entry.old_value && entry.new_value && (
-                  <Text size="sm">
-                    {entry.old_value} → {entry.new_value}
-                  </Text>
-                )}
-              </Timeline.Item>
-            ))}
-          </Timeline>
-        ) : (
-          <Text c="dimmed">История изменений пуста</Text>
+      <Modal
+        opened={detailsOpened}
+        onClose={closeDetails}
+        title={selectedTask ? `Карточка: ${selectedTask.title}` : "Карточка задачи"}
+        size="xl"
+        radius="xl"
+      >
+        {selectedTask && (
+          <TaskDetails
+            task={selectedTask}
+            users={users}
+            departments={departments}
+            tasks={tasks}
+            history={taskHistory || []}
+            canManage={canManageTask(user?.role)}
+            onUpdated={handleUpdated}
+            onDeleted={handleDeleted}
+          />
         )}
       </Modal>
     </Container>
   );
 }
 
-function TaskForm({ onClose, onSubmit, selectedPeriod }: { onClose: () => void; onSubmit: (task: Task) => void; selectedPeriod: PeriodType }) {
+function TaskList({
+  tasks,
+  userNameById,
+  departmentNameById,
+  onOpen,
+}: {
+  tasks: Task[];
+  userNameById: Record<string, string>;
+  departmentNameById: Record<string, string>;
+  onOpen: (task: Task) => void;
+}) {
+  if (tasks.length === 0) {
+    return (
+      <Alert color="gray" title="Задач нет">
+        Создайте первую задачу или измените фильтры.
+      </Alert>
+    );
+  }
+
+  return (
+    <div className="soft-table">
+      <Table striped highlightOnHover>
+        <Table.Thead>
+          <Table.Tr>
+            <Table.Th>Задача</Table.Th>
+            <Table.Th>Статус</Table.Th>
+            <Table.Th>Приоритет</Table.Th>
+            <Table.Th>Ответственный</Table.Th>
+            <Table.Th>Отдел</Table.Th>
+            <Table.Th>Период</Table.Th>
+            <Table.Th>Дедлайн</Table.Th>
+            <Table.Th />
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
+          {tasks.map((task) => (
+            <Table.Tr key={task.id}>
+              <Table.Td>
+                <Text fw={900}>{task.title}</Text>
+                {task.description && (
+                  <Text size="sm" c="dimmed" lineClamp={1}>
+                    {task.description}
+                  </Text>
+                )}
+              </Table.Td>
+              <Table.Td>
+                <Badge color={statusColors[task.status]} variant="light">
+                  {statusLabels[task.status]}
+                </Badge>
+              </Table.Td>
+              <Table.Td>
+                <Badge color={priorityColors[task.priority]} variant="light">
+                  {priorityLabels[task.priority]}
+                </Badge>
+              </Table.Td>
+              <Table.Td>{userNameById[task.assignee_id] || task.assignee_id}</Table.Td>
+              <Table.Td>{departmentNameById[task.department_id] || task.department_id}</Table.Td>
+              <Table.Td>{periodLabels[task.period]}</Table.Td>
+              <Table.Td>{task.deadline || "без срока"}</Table.Td>
+              <Table.Td>
+                <ActionIcon variant="light" color="teal" onClick={() => onOpen(task)}>
+                  ↺
+                </ActionIcon>
+              </Table.Td>
+            </Table.Tr>
+          ))}
+        </Table.Tbody>
+      </Table>
+    </div>
+  );
+}
+
+function TaskDetails({
+  task,
+  users,
+  departments,
+  tasks,
+  history,
+  canManage,
+  onUpdated,
+  onDeleted,
+}: {
+  task: Task;
+  users: UserLite[];
+  departments: DepartmentLite[];
+  tasks: Task[];
+  history: NonNullable<Task["history"]>;
+  canManage: boolean;
+  onUpdated: (task: Task) => void;
+  onDeleted: (task: Task) => Promise<void>;
+}) {
+  const [comment, setComment] = useState("");
+  const [commentError, setCommentError] = useState<string | null>(null);
+
+  const addComment = async () => {
+    if (!comment.trim()) return;
+    setCommentError(null);
+    try {
+      const { data } = await api.post<Task>(`/api/tasks/${task.id}/comments`, { text: comment.trim() });
+      setComment("");
+      onUpdated(data);
+    } catch {
+      setCommentError("Не удалось добавить комментарий.");
+    }
+  };
+
+  return (
+    <Stack gap="xl">
+      <TaskForm
+        mode="edit"
+        users={users}
+        departments={departments}
+        tasks={tasks}
+        initialTask={task}
+        readOnly={!canManage}
+        onSubmit={onUpdated}
+      />
+
+      <Stack gap="sm">
+        <Title order={4}>Комментарий</Title>
+        <Textarea
+          value={comment}
+          onChange={(event) => setComment(event.currentTarget.value)}
+          minRows={2}
+          placeholder="Добавьте контекст, блокер или управленческое решение"
+        />
+        {commentError && <Alert color="red">{commentError}</Alert>}
+        <Group justify="space-between">
+          {canManage && (
+            <Button color="red" variant="light" radius="xl" onClick={() => onDeleted(task)}>
+              Удалить задачу
+            </Button>
+          )}
+          <Button color="teal" radius="xl" disabled={!comment.trim()} onClick={addComment}>
+            Добавить комментарий
+          </Button>
+        </Group>
+      </Stack>
+
+      <Stack gap="sm">
+        <Title order={4}>История и комментарии</Title>
+        {history.length > 0 ? (
+          <Timeline active={history.length - 1} bulletSize={24} lineWidth={2}>
+            {history.map((entry) => (
+              <Timeline.Item key={entry.timestamp + entry.action} title={formatHistoryAction(entry.action)}>
+                <Text size="sm" c="dimmed">
+                  {new Date(entry.timestamp).toLocaleString("ru-RU")} · {entry.user_id}
+                </Text>
+                {entry.new_value && (
+                  <Text size="sm">
+                    {entry.old_value ? `${entry.old_value} → ` : ""}
+                    {entry.new_value}
+                  </Text>
+                )}
+              </Timeline.Item>
+            ))}
+          </Timeline>
+        ) : (
+          <Text c="dimmed">История изменений пока пустая.</Text>
+        )}
+      </Stack>
+    </Stack>
+  );
+}
+
+function TaskForm({
+  mode,
+  users,
+  departments,
+  tasks,
+  selectedPeriod = "week",
+  initialTask,
+  readOnly = false,
+  onClose,
+  onSubmit,
+}: {
+  mode: "create" | "edit";
+  users: UserLite[];
+  departments: DepartmentLite[];
+  tasks: Task[];
+  selectedPeriod?: PeriodType;
+  initialTask?: Task;
+  readOnly?: boolean;
+  onClose?: () => void;
+  onSubmit: (task: Task) => void;
+}) {
   const user = useAuthStore((state) => state.user);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [priority, setPriority] = useState("medium");
+  const [title, setTitle] = useState(initialTask?.title || "");
+  const [description, setDescription] = useState(initialTask?.description || "");
+  const [priority, setPriority] = useState<TaskPriority>(initialTask?.priority || "medium");
+  const [status, setStatus] = useState<TaskStatus>(initialTask?.status || "new");
+  const [assigneeId, setAssigneeId] = useState<string | null>(initialTask?.assignee_id || null);
+  const [departmentId, setDepartmentId] = useState<string | null>(initialTask?.department_id || null);
+  const [period, setPeriod] = useState<TaskPeriod>(initialTask?.period || selectedPeriod);
+  const [parentTaskId, setParentTaskId] = useState<string | null>(initialTask?.parent_task_id || null);
+  const [deadline, setDeadline] = useState(initialTask?.deadline || "");
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (readOnly) return;
+    if (!assigneeId || !departmentId || !user) {
+      setFormError("Выберите ответственного и отдел.");
+      return;
+    }
+
     setSubmitting(true);
     setFormError(null);
-    const form = e.currentTarget;
-    const formData = new FormData(form);
 
     try {
-      const newTask = {
-        title: formData.get("title") as string,
-        description: (formData.get("description") as string) || "",
-        assignee_id: formData.get("assignee_id") as string,
-        department_id: formData.get("department_id") as string,
-        deadline: (formData.get("deadline") as string) || null,
+      const payload = {
+        title,
+        description,
+        assignee_id: assigneeId,
+        department_id: departmentId,
+        parent_task_id: parentTaskId,
+        deadline: deadline || null,
         priority,
-        period: selectedPeriod,
-        created_by: user?.id || "",
+        status,
+        period,
+        created_by: user.id,
       };
-
-      const { data } = await api.post<Task>("/api/tasks", newTask);
+      const { data } = mode === "create"
+        ? await api.post<Task>("/api/tasks", payload)
+        : await api.put<Task>(`/api/tasks/${initialTask?.id}`, payload);
       onSubmit(data);
-      onClose();
+      onClose?.();
     } catch {
-      setFormError("Не удалось создать задачу");
+      setFormError(mode === "create" ? "Не удалось создать задачу." : "Не удалось сохранить изменения.");
     } finally {
       setSubmitting(false);
     }
@@ -266,34 +521,129 @@ function TaskForm({ onClose, onSubmit, selectedPeriod }: { onClose: () => void; 
 
   return (
     <form onSubmit={handleSubmit}>
-      <Stack>
+      <Stack gap="md">
         {formError && <Alert color="red">{formError}</Alert>}
-        <TextInput name="title" label="Название" required />
-        <Textarea name="description" label="Описание" minRows={2} />
-        <TextInput name="assignee_id" label="ID ответственного" required />
-        <TextInput name="department_id" label="ID отдела" required />
-        <TextInput name="deadline" label="Дедлайн" type="date" />
-        <Select
-          label="Приоритет"
-          data={[
-            { value: "low", label: "Низкий" },
-            { value: "medium", label: "Средний" },
-            { value: "high", label: "Высокий" },
-            { value: "critical", label: "Критический" },
-          ]}
-          value={priority}
-          onChange={(val) => val && setPriority(val)}
+        <TextInput
+          label="Название"
+          placeholder="Например: согласовать постановку кейса"
+          value={title}
+          onChange={(event) => setTitle(event.currentTarget.value)}
+          readOnly={readOnly}
           required
         />
-        <Group justify="flex-end">
-          <Button variant="default" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button type="submit" loading={submitting}>
-            Создать
-          </Button>
-        </Group>
+        <Textarea
+          label="Описание"
+          minRows={3}
+          value={description}
+          onChange={(event) => setDescription(event.currentTarget.value)}
+          readOnly={readOnly}
+        />
+        <SimpleGrid cols={{ base: 1, sm: 2 }}>
+          <Select
+            label="Ответственный"
+            data={users.map((item) => ({ value: item.id, label: item.name }))}
+            value={assigneeId}
+            onChange={setAssigneeId}
+            searchable
+            disabled={readOnly}
+            required
+          />
+          <Select
+            label="Отдел"
+            data={departments.map((item) => ({ value: item.id, label: item.name }))}
+            value={departmentId}
+            onChange={setDepartmentId}
+            searchable
+            disabled={readOnly}
+            required
+          />
+          <Select
+            label="Родительская задача"
+            data={tasks.filter((item) => item.id !== initialTask?.id).map((item) => ({ value: item.id, label: item.title }))}
+            value={parentTaskId}
+            onChange={setParentTaskId}
+            searchable
+            clearable
+            disabled={readOnly}
+          />
+          <Select
+            label="Период"
+            data={[
+              { value: "year", label: "Год" },
+              { value: "quarter", label: "Квартал" },
+              { value: "month", label: "Месяц" },
+              { value: "week", label: "Неделя" },
+            ]}
+            value={period}
+            onChange={(value) => value && setPeriod(value as TaskPeriod)}
+            disabled={readOnly}
+            required
+          />
+          <Select
+            label="Приоритет"
+            data={[
+              { value: "low", label: "Низкий" },
+              { value: "medium", label: "Средний" },
+              { value: "high", label: "Высокий" },
+              { value: "critical", label: "Критический" },
+            ]}
+            value={priority}
+            onChange={(value) => value && setPriority(value as TaskPriority)}
+            disabled={readOnly}
+            required
+          />
+          <Select
+            label="Статус"
+            data={[
+              { value: "new", label: "Новая" },
+              { value: "in_progress", label: "В работе" },
+              { value: "in_review", label: "На согласовании" },
+              { value: "done", label: "Выполнена" },
+              { value: "overdue", label: "Просрочена" },
+            ]}
+            value={status}
+            onChange={(value) => value && setStatus(value as TaskStatus)}
+            disabled={readOnly}
+            required
+          />
+        </SimpleGrid>
+        <TextInput
+          label="Дедлайн"
+          type="date"
+          value={deadline}
+          onChange={(event) => setDeadline(event.currentTarget.value)}
+          readOnly={readOnly}
+        />
+        {!readOnly && (
+          <Group justify="flex-end">
+            {onClose && (
+              <Button variant="default" radius="xl" onClick={onClose}>
+                Отмена
+              </Button>
+            )}
+            <Button type="submit" radius="xl" color="teal" loading={submitting}>
+              {mode === "create" ? "Создать задачу" : "Сохранить изменения"}
+            </Button>
+          </Group>
+        )}
       </Stack>
     </form>
   );
+}
+
+function formatHistoryAction(action: string) {
+  const labels: Record<string, string> = {
+    created: "Создание",
+    comment: "Комментарий",
+    status_changed: "Смена статуса",
+    title_changed: "Изменение названия",
+    description_changed: "Изменение описания",
+    assignee_id_changed: "Смена ответственного",
+    department_id_changed: "Смена отдела",
+    parent_task_id_changed: "Смена родительской задачи",
+    period_changed: "Смена периода",
+    deadline_changed: "Смена дедлайна",
+    priority_changed: "Смена приоритета",
+  };
+  return labels[action] || action;
 }

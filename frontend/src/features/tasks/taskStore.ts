@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { api } from "../../shared/api/client";
-import { useAuthStore } from "../auth/authStore";
 
 export type TaskStatus = "new" | "in_progress" | "in_review" | "done" | "overdue";
 export type TaskPriority = "low" | "medium" | "high" | "critical";
@@ -29,13 +28,16 @@ export type Task = {
   }>;
 };
 
-interface TaskFilters {
+export type TaskFilters = {
+  q?: string;
   department?: string;
   assignee?: string;
   status?: TaskStatus;
   period?: TaskPeriod;
   priority?: TaskPriority;
-}
+  deadline_from?: string;
+  deadline_to?: string;
+};
 
 interface TaskState {
   tasks: Task[];
@@ -59,17 +61,15 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     set({ loading: true });
     try {
       const { filters } = get();
-      const user = useAuthStore.getState().user;
       const params = new URLSearchParams();
+      if (filters.q) params.set("q", filters.q);
       if (filters.status) params.set("status", filters.status);
       if (filters.priority) params.set("priority", filters.priority);
       if (filters.period) params.set("period", filters.period);
       if (filters.department) params.set("department", filters.department);
       if (filters.assignee) params.set("assignee", filters.assignee);
-      if (user) {
-        params.set("user_id", user.id);
-        params.set("role", user.role);
-      }
+      if (filters.deadline_from) params.set("deadline_from", filters.deadline_from);
+      if (filters.deadline_to) params.set("deadline_to", filters.deadline_to);
 
       const { data } = await api.get<Task[]>(`/api/tasks?${params.toString()}`);
       set({ tasks: data });

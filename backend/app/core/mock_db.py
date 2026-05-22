@@ -22,6 +22,11 @@ class InMemoryStore:
         with open(DATA_FILE, "w", encoding="utf-8") as f:
             json.dump({"collections": self._collections, "counters": self._counters}, f, ensure_ascii=False, indent=2)
 
+    async def reset(self):
+        self._collections = {}
+        self._counters = {}
+        self._save()
+
     def _get_collection(self, name: str) -> list[dict[str, Any]]:
         if name not in self._collections:
             self._collections[name] = []

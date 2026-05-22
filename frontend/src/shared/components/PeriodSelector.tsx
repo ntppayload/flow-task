@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { SegmentedControl, Group, Text } from "@mantine/core";
-import { api } from "../../shared/api/client";
+import { useEffect, useRef, useState } from "react";
+import { Badge, Group, Paper, SegmentedControl, Text } from "@mantine/core";
+import { api } from "../api/client";
 
 type PeriodType = "year" | "quarter" | "month" | "week";
 
@@ -18,40 +18,60 @@ interface PeriodSelectorProps {
   onPeriodDataChange: (data: PeriodData[]) => void;
 }
 
-export default function PeriodSelector({ selectedPeriod, onPeriodChange, onPeriodDataChange }: PeriodSelectorProps) {
+export default function PeriodSelector({
+  selectedPeriod,
+  onPeriodChange,
+  onPeriodDataChange,
+}: PeriodSelectorProps) {
   const [periods, setPeriods] = useState<PeriodData[]>([]);
+  const onPeriodDataChangeRef = useRef(onPeriodDataChange);
 
   useEffect(() => {
-    api.get<PeriodData[]>(`/api/periods?type=${selectedPeriod}`)
+    onPeriodDataChangeRef.current = onPeriodDataChange;
+  }, [onPeriodDataChange]);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get<PeriodData[]>(`/api/periods?type=${selectedPeriod}`)
       .then(({ data }) => {
+        if (!active) return;
         setPeriods(data);
-        onPeriodDataChange(data);
+        onPeriodDataChangeRef.current(data);
       })
       .catch(() => {
+        if (!active) return;
         setPeriods([]);
-        onPeriodDataChange([]);
+        onPeriodDataChangeRef.current([]);
       });
-  }, [selectedPeriod, onPeriodDataChange]);
+
+    return () => {
+      active = false;
+    };
+  }, [selectedPeriod]);
 
   return (
-    <Group mb="md">
-      <Text fw={500} size="sm">Период:</Text>
-      <SegmentedControl
-        value={selectedPeriod}
-        onChange={(val) => onPeriodChange(val as PeriodType)}
-        data={[
-          { value: "year", label: "Год" },
-          { value: "quarter", label: "Квартал" },
-          { value: "month", label: "Месяц" },
-          { value: "week", label: "Неделя" },
-        ]}
-        size="xs"
-      />
-      {periods.length > 0 && (
-        <Text size="sm" c="dimmed">
-          {periods[0].label}
-        </Text>
-      )}
-    </Group>
+    <Paper className="glass-card" radius="xl" p="md">
+      <Group justify="space-between" wrap="wrap">
+        <Group>
+          <Text fw={900}>Горизонт планирования</Text>
+          {periods[0] && (
+            <Badge color="teal" variant="light">
+              {periods[0].label}
+            </Badge>
+          )}
+        </Group>
+        <SegmentedControl
+          value={selectedPeriod}
+          onChange={(value) => onPeriodChange(value as PeriodType)}
+          data={[
+            { value: "year", label: "Год" },
+            { value: "quarter", label: "Квартал" },
+            { value: "month", label: "Месяц" },
+            { value: "week", label: "Неделя" },
+          ]}
+        />
+      </Group>
+    </Paper>
   );
 }

@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useAuthStore } from "../../features/auth/authStore";
 
 type Role = "employee" | "team_lead" | "admin";

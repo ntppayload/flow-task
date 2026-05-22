@@ -1,4 +1,15 @@
-import { AppShell, Group, Text, Burger, useMantineTheme, Avatar, Menu, Badge } from "@mantine/core";
+import {
+  AppShell,
+  Avatar,
+  Badge,
+  Burger,
+  Button,
+  Group,
+  Menu,
+  Stack,
+  Text,
+  ThemeIcon,
+} from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../features/auth/authStore";
@@ -9,89 +20,129 @@ const roleLabels: Record<string, string> = {
   admin: "Администратор",
 };
 
-const NAV_ITEMS = [
-  { label: "Дашборд", path: "/dashboard" },
-  { label: "Задачи", path: "/tasks" },
-  { label: "Пользователи", path: "/users", roles: ["admin"] },
-  { label: "AI-помощник", path: "/ai" },
+const navItems = [
+  { label: "Панель управления", path: "/dashboard", icon: "⌁" },
+  { label: "Задачи и канбан", path: "/tasks", icon: "▦" },
+  { label: "Команда", path: "/users", icon: "◎", roles: ["admin"] },
+  { label: "AI-помощник", path: "/ai", icon: "✦" },
 ];
 
 export default function Layout() {
-  const [opened, { toggle }] = useDisclosure();
+  const [opened, { toggle, close }] = useDisclosure();
   const location = useLocation();
-  const theme = useMantineTheme();
+  const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
-  const navigate = useNavigate();
+
+  const filteredNav = navItems.filter(
+    (item) => !item.roles || (user && item.roles.includes(user.role))
+  );
 
   const handleLogout = () => {
     logout();
     navigate("/login");
   };
 
-  const filteredNav = NAV_ITEMS.filter(
-    (item) => !item.roles || (user && item.roles.includes(user.role))
-  );
-
   return (
     <AppShell
-      header={{ height: 60 }}
-      navbar={{ width: 240, breakpoint: "sm", collapsed: { desktop: !opened } }}
-      padding="md"
+      className="app-frame"
+      header={{ height: 72 }}
+      navbar={{
+        width: 292,
+        breakpoint: "md",
+        collapsed: { mobile: !opened },
+      }}
+      padding={{ base: "md", md: "xl" }}
     >
-      <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between">
-          <Group>
-            <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />
-            <Text fw={700} size="xl" c={theme.primaryColor}>
-              TaskFlow
-            </Text>
+      <AppShell.Header className="app-header">
+        <Group h="100%" px={{ base: "md", md: "xl" }} justify="space-between">
+          <Group gap="md">
+            <Burger opened={opened} onClick={toggle} hiddenFrom="md" size="sm" />
+            <Group gap="sm">
+              <div className="brand-mark">TF</div>
+              <div>
+                <Text fw={900} size="lg" lh={1}>
+                  TaskFlow
+                </Text>
+                <Text size="xs" c="dimmed">
+                  операционная система задач
+                </Text>
+              </div>
+            </Group>
           </Group>
+
           {user && (
-            <Menu position="bottom-end">
+            <Menu position="bottom-end" shadow="xl" width={260}>
               <Menu.Target>
-                <Group gap="sm" style={{ cursor: "pointer" }}>
-                  <Avatar size="sm" color={theme.primaryColor}>
-                    {user.name.charAt(0)}
-                  </Avatar>
-                  <div>
-                    <Text size="sm" fw={500} lineClamp={1}>
-                      {user.name}
-                    </Text>
-                    <Badge size="xs" variant="light">
-                      {roleLabels[user.role]}
-                    </Badge>
-                  </div>
-                </Group>
+                <Button variant="subtle" color="dark" radius="xl" px="xs">
+                  <Group gap="sm">
+                    <Avatar color="teal" radius="xl">
+                      {user.name.charAt(0)}
+                    </Avatar>
+                    <div style={{ textAlign: "left" }}>
+                      <Text size="sm" fw={800} lineClamp={1}>
+                        {user.name}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {roleLabels[user.role]}
+                      </Text>
+                    </div>
+                  </Group>
+                </Button>
               </Menu.Target>
               <Menu.Dropdown>
-                <Menu.Item onClick={handleLogout}>Выйти</Menu.Item>
+                <Menu.Label>Текущий профиль</Menu.Label>
+                <Menu.Item disabled>{user.email}</Menu.Item>
+                <Menu.Divider />
+                <Menu.Item color="red" onClick={handleLogout}>
+                  Выйти
+                </Menu.Item>
               </Menu.Dropdown>
             </Menu>
           )}
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p="md">
-        {filteredNav.map((item) => (
-          <Link
-            key={item.path}
-            to={item.path}
-            style={{
-              display: "block",
-              padding: "10px 12px",
-              borderRadius: "8px",
-              textDecoration: "none",
-              color: location.pathname === item.path ? theme.colors.blue[6] : "inherit",
-              backgroundColor:
-                location.pathname === item.path ? theme.colors.blue[0] : "transparent",
-              fontWeight: location.pathname === item.path ? 600 : 400,
-              marginBottom: "4px",
-            }}
-          >
-            {item.label}
-          </Link>
-        ))}
+      <AppShell.Navbar className="app-navbar" p="lg">
+        <Stack gap="lg" h="100%">
+          <div>
+            <Text size="xs" tt="uppercase" fw={900} c="dimmed" mb="sm">
+              Рабочее пространство
+            </Text>
+            {filteredNav.map((item) => {
+              const active = location.pathname === item.path;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  onClick={close}
+                  className={`nav-link ${active ? "nav-link-active" : ""}`}
+                >
+                  <ThemeIcon variant={active ? "filled" : "light"} color="teal" radius="md">
+                    {item.icon}
+                  </ThemeIcon>
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+
+          <div style={{ marginTop: "auto" }}>
+            <Stack gap="xs" className="glass-card" p="md" style={{ borderRadius: 22 }}>
+              <Group justify="space-between">
+                <Text size="sm" fw={900}>
+                  Режим MVP
+                </Text>
+                <Badge color="orange" variant="light">
+                  demo
+                </Badge>
+              </Group>
+              <Text size="xs" c="dimmed">
+                Интерфейс готовится под production, но backend пока использует демо-вход и mock/real режимы.
+              </Text>
+            </Stack>
+          </div>
+        </Stack>
       </AppShell.Navbar>
 
       <AppShell.Main>
