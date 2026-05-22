@@ -42,7 +42,7 @@ interface DepartmentLite {
 
 const statusOrder = columns.map((column) => column.key);
 
-export default function KanbanBoard() {
+export default function KanbanBoard({ onTaskOpen }: { onTaskOpen?: (task: Task) => void }) {
   const tasks = useTaskStore((state) => state.tasks);
   const updateTask = useTaskStore((state) => state.updateTask);
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
@@ -164,6 +164,7 @@ export default function KanbanBoard() {
                       draggable
                       onDragStart={() => setDraggedTaskId(task.id)}
                       onDragEnd={() => setDraggedTaskId(null)}
+                      onClick={() => onTaskOpen?.(task)}
                       style={{ cursor: "grab", opacity: draggedTaskId === task.id ? 0.55 : 1 }}
                     >
                       <Group justify="space-between" mb="sm">
@@ -177,7 +178,10 @@ export default function KanbanBoard() {
                               variant="subtle"
                               color="dark"
                               disabled={statusOrder.indexOf(task.status) === 0}
-                              onClick={() => moveTask(task, "left")}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                moveTask(task, "left");
+                              }}
                             >
                               ←
                             </ActionIcon>
@@ -188,7 +192,10 @@ export default function KanbanBoard() {
                               variant="subtle"
                               color="dark"
                               disabled={statusOrder.indexOf(task.status) === statusOrder.length - 1}
-                              onClick={() => moveTask(task, "right")}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                moveTask(task, "right");
+                              }}
                             >
                               →
                             </ActionIcon>
@@ -205,7 +212,13 @@ export default function KanbanBoard() {
                         </Text>
                       )}
                       <Group justify="space-between" mt="sm">
-                        <UnstyledButton className="person-link" onClick={() => openUserProfile(task.assignee_id)}>
+                        <UnstyledButton
+                          className="person-link"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openUserProfile(task.assignee_id);
+                          }}
+                        >
                           {userNameById[task.assignee_id] || task.assignee_id}
                         </UnstyledButton>
                         <Text size="xs" c={task.status === "overdue" ? "red" : "dimmed"}>

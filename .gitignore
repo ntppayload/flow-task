@@ -33,6 +33,7 @@ Thumbs.db
 
 # Docker
 mongodb_data/
+backend/uploads/
 
 # Mock data
 backend/app/core/mock_data.json

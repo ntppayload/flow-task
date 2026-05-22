@@ -176,6 +176,23 @@ select {
   text-decoration-color: currentColor;
 }
 
+.calendar-task {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  color: inherit;
+  text-align: left;
+  border: 1px solid var(--tf-line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.48);
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.calendar-task:hover {
+  border-color: rgba(15, 118, 110, 0.28);
+  transform: translateY(-1px);
+}
+
 .soft-table {
   overflow: hidden;
   border: 1px solid var(--tf-line);

@@ -3,7 +3,6 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { useAuthStore } from "./features/auth/authStore";
 import Layout from "./shared/components/Layout";
 import LoginPage from "./pages/LoginPage";
-import DashboardPage from "./pages/DashboardPage";
 import TasksPage from "./pages/TasksPage";
 import UsersPage from "./pages/UsersPage";
 import AIPage from "./pages/AIPage";
@@ -24,7 +23,7 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
+        <Route path="/login" element={isAuthenticated ? <Navigate to="/tasks" replace /> : <LoginPage />} />
         <Route
           path="/"
           element={
@@ -33,13 +32,13 @@ function App() {
             </ProtectedRoute>
           }
         >
-          <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="dashboard" element={<DashboardPage />} />
+          <Route index element={<Navigate to="/tasks" replace />} />
+          <Route path="dashboard" element={<Navigate to="/tasks" replace />} />
           <Route path="tasks" element={<TasksPage />} />
           <Route
             path="users"
             element={
-              <RoleGuard allowedRoles={["admin"]} fallback={<Navigate to="/dashboard" replace />}>
+              <RoleGuard allowedRoles={["admin"]} fallback={<Navigate to="/tasks" replace />}>
                 <UsersPage />
               </RoleGuard>
             }

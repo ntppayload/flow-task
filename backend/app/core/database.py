@@ -3,7 +3,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 
 from app.core.config import settings
 from app.modules.users.models import User, Department
-from app.modules.tasks.models import Task
+from app.modules.tasks.models import Attachment, Notification, Task
 
 
 async def init_db():
@@ -13,5 +13,5 @@ async def init_db():
     client = AsyncIOMotorClient(settings.mongodb_uri)
     await init_beanie(
         database=client.get_database(),
-        document_models=[User, Department, Task],
+        document_models=[User, Department, Task, Notification, Attachment],
     )

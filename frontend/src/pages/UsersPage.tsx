@@ -13,6 +13,7 @@ import {
   SimpleGrid,
   Stack,
   Table,
+  Tabs,
   Text,
   TextInput,
   Title,
@@ -45,7 +46,9 @@ export default function UsersPage() {
   const deleteUser = useUserStore((state) => state.deleteUser);
   const departments = useDepartmentStore((state) => state.departments);
   const fetchDepartments = useDepartmentStore((state) => state.fetchDepartments);
+  const deleteDepartment = useDepartmentStore((state) => state.deleteDepartment);
   const [opened, { open, close }] = useDisclosure(false);
+  const [departmentOpened, { open: openDepartment, close: closeDepartment }] = useDisclosure(false);
   const [profileOpened, { open: openProfile, close: closeProfile }] = useDisclosure(false);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -92,9 +95,14 @@ export default function UsersPage() {
               авторизации здесь будет управление доступами, отделами и привязкой Telegram.
             </Text>
           </div>
-          <Button color="teal" radius="xl" onClick={open}>
-            Добавить пользователя
-          </Button>
+          <Group>
+            <Button color="teal" radius="xl" onClick={open}>
+              Добавить пользователя
+            </Button>
+            <Button color="teal" variant="light" radius="xl" onClick={openDepartment}>
+              Добавить отдел
+            </Button>
+          </Group>
         </Group>
       </section>
 
@@ -116,6 +124,13 @@ export default function UsersPage() {
         ))}
       </SimpleGrid>
 
+      <Tabs defaultValue="users" keepMounted={false}>
+        <Tabs.List mb="md">
+          <Tabs.Tab value="users">Пользователи</Tabs.Tab>
+          <Tabs.Tab value="departments">Департаменты</Tabs.Tab>
+        </Tabs.List>
+
+        <Tabs.Panel value="users">
       <div className="soft-table">
         {loading ? (
           <Text p="lg" c="dimmed">
@@ -180,9 +195,45 @@ export default function UsersPage() {
           </Table>
         )}
       </div>
+        </Tabs.Panel>
+
+        <Tabs.Panel value="departments">
+          <div className="soft-table">
+            <Table striped highlightOnHover>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Отдел</Table.Th>
+                  <Table.Th>Родительский отдел</Table.Th>
+                  <Table.Th />
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {departments.map((department) => (
+                  <Table.Tr key={department.id}>
+                    <Table.Td>
+                      <Text fw={900}>{department.name}</Text>
+                      <Text size="xs" c="dimmed">{department.id}</Text>
+                    </Table.Td>
+                    <Table.Td>{department.parent_id ? departmentNameById[department.parent_id] || department.parent_id : "нет"}</Table.Td>
+                    <Table.Td>
+                      <ActionIcon color="red" variant="light" onClick={() => deleteDepartment(department.id)}>
+                        ×
+                      </ActionIcon>
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </div>
+        </Tabs.Panel>
+      </Tabs>
 
       <Modal opened={opened} onClose={close} title="Новый пользователь" radius="xl">
         <UserForm onClose={close} />
+      </Modal>
+
+      <Modal opened={departmentOpened} onClose={closeDepartment} title="Новый отдел" radius="xl">
+        <DepartmentForm onClose={closeDepartment} />
       </Modal>
 
       <UserProfileDrawer
@@ -259,6 +310,53 @@ function UserForm({ onClose }: { onClose: () => void }) {
           <Button type="submit" color="teal" radius="xl" loading={submitting}>
             Создать
           </Button>
+        </Group>
+      </Stack>
+    </form>
+  );
+}
+
+function DepartmentForm({ onClose }: { onClose: () => void }) {
+  const createDepartment = useDepartmentStore((state) => state.createDepartment);
+  const departments = useDepartmentStore((state) => state.departments);
+  const [parentId, setParentId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitting(true);
+    setFormError(null);
+    const formData = new FormData(event.currentTarget);
+    try {
+      await createDepartment({
+        name: String(formData.get("name") || ""),
+        parent_id: parentId || undefined,
+      });
+      onClose();
+    } catch {
+      setFormError("Не удалось создать отдел.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <Stack gap="md">
+        {formError && <Alert color="red">{formError}</Alert>}
+        <TextInput name="name" label="Название отдела" required />
+        <Select
+          label="Родительский отдел"
+          data={departments.map((department) => ({ value: department.id, label: department.name }))}
+          value={parentId}
+          onChange={setParentId}
+          searchable
+          clearable
+        />
+        <Group justify="flex-end">
+          <Button variant="default" radius="xl" onClick={onClose}>Отмена</Button>
+          <Button type="submit" color="teal" radius="xl" loading={submitting}>Создать</Button>
         </Group>
       </Stack>
     </form>

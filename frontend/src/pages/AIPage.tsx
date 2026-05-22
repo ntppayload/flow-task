@@ -9,11 +9,13 @@ import {
   Paper,
   SimpleGrid,
   Stack,
+  Tabs,
   Text,
   Textarea,
   Title,
 } from "@mantine/core";
 import { api } from "../shared/api/client";
+import DashboardPage from "./DashboardPage";
 
 type AiMode = "chat" | "risks" | "report" | "extract";
 
@@ -90,77 +92,88 @@ export default function AIPage() {
         </Group>
       </section>
 
-      <SimpleGrid cols={{ base: 1, md: 3 }} spacing="md">
-        {actions.map((action) => (
-          <Card key={action.mode} className="glass-card task-card" radius="xl" p="lg">
-            <Stack gap="md">
-              <Badge color="teal" variant="light" w="fit-content">
-                quick action
-              </Badge>
-              <div>
-                <Text fw={900} size="lg">
-                  {action.title}
-                </Text>
-                <Text size="sm" c="dimmed">
-                  {action.text}
-                </Text>
-              </div>
-              <Button
-                color="teal"
-                variant="light"
-                radius="xl"
-                loading={loading === action.mode}
-                onClick={() => runAction(action.mode)}
-              >
-                Запустить
-              </Button>
-            </Stack>
-          </Card>
-        ))}
-      </SimpleGrid>
+      <Tabs defaultValue="analytics" keepMounted={false}>
+        <Tabs.List mb="md">
+          <Tabs.Tab value="analytics">Аналитика</Tabs.Tab>
+          <Tabs.Tab value="assistant">AI-сценарии</Tabs.Tab>
+        </Tabs.List>
 
-      <Paper className="glass-card" radius="xl" p="xl">
-        <Stack gap="md">
-          <div>
-            <Title order={2}>Чат по рабочему контексту</Title>
-            <Text c="dimmed">
-              Позже сюда можно передавать выбранные задачи, фильтры, отдел и период.
-            </Text>
-          </div>
-          <Textarea
-            value={message}
-            onChange={(event) => setMessage(event.currentTarget.value)}
-            minRows={5}
-            placeholder="Например: какие задачи отдела Backend могут сорвать квартальный план?"
-          />
-          <Group justify="space-between">
-            <Text size="sm" c="dimmed">
-              Сейчас используется `/api/ai/chat`, но реального провайдера еще нет.
-            </Text>
-            <Button
-              color="teal"
-              radius="xl"
-              disabled={!message.trim()}
-              loading={loading === "chat"}
-              onClick={() => runAction("chat")}
-            >
-              Отправить
-            </Button>
-          </Group>
+        <Tabs.Panel value="analytics">
+          <DashboardPage />
+        </Tabs.Panel>
 
-          {error && (
-            <Alert color="red" title="AI недоступен">
-              {error}
-            </Alert>
-          )}
+        <Tabs.Panel value="assistant">
+          <Stack gap="md">
+            <SimpleGrid cols={{ base: 1, md: 3 }} spacing="md">
+              {actions.map((action) => (
+                <Card key={action.mode} className="glass-card task-card" radius="xl" p="lg">
+                  <Stack gap="md">
+                    <Badge color="teal" variant="light" w="fit-content">
+                      quick action
+                    </Badge>
+                    <div>
+                      <Text fw={900} size="lg">
+                        {action.title}
+                      </Text>
+                      <Text size="sm" c="dimmed">
+                        {action.text}
+                      </Text>
+                    </div>
+                    <Button
+                      color="teal"
+                      variant="light"
+                      radius="xl"
+                      loading={loading === action.mode}
+                      onClick={() => runAction(action.mode)}
+                    >
+                      Запустить
+                    </Button>
+                  </Stack>
+                </Card>
+              ))}
+            </SimpleGrid>
 
-          {result && (
-            <Paper withBorder radius="lg" p="md" style={{ whiteSpace: "pre-wrap" }}>
-              <Text>{result}</Text>
+            <Paper className="glass-card" radius="xl" p="xl">
+              <Stack gap="md">
+                <div>
+                  <Title order={2}>Чат по рабочему контексту</Title>
+                  <Text c="dimmed">Позже сюда можно передавать выбранные задачи, фильтры, отдел и период.</Text>
+                </div>
+                <Textarea
+                  value={message}
+                  onChange={(event) => setMessage(event.currentTarget.value)}
+                  minRows={5}
+                  placeholder="Например: какие задачи отдела Backend могут сорвать квартальный план?"
+                />
+                <Group justify="space-between">
+                  <Text size="sm" c="dimmed">Сейчас используется `/api/ai/chat`, но реального провайдера еще нет.</Text>
+                  <Button
+                    color="teal"
+                    radius="xl"
+                    disabled={!message.trim()}
+                    loading={loading === "chat"}
+                    onClick={() => runAction("chat")}
+                  >
+                    Отправить
+                  </Button>
+                </Group>
+
+                {error && (
+                  <Alert color="red" title="AI недоступен">
+                    {error}
+                  </Alert>
+                )}
+
+                {result && (
+                  <Paper withBorder radius="lg" p="md" style={{ whiteSpace: "pre-wrap" }}>
+                    <Text>{result}</Text>
+                  </Paper>
+                )}
+              </Stack>
             </Paper>
-          )}
-        </Stack>
-      </Paper>
+          </Stack>
+        </Tabs.Panel>
+      </Tabs>
     </Container>
   );
 }

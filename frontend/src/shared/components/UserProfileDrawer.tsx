@@ -50,7 +50,7 @@ export default function UserProfileDrawer({
   tasks: Task[];
   departments: Department[];
 }) {
-  const userTasks = user ? tasks.filter((task) => task.assignee_id === user.id) : [];
+  const userTasks = user ? tasks.filter((task) => task.assignee_id === user.id || (task.collaborator_ids || []).includes(user.id)) : [];
   const activeTasks = userTasks.filter((task) => task.status !== "done");
   const doneTasks = userTasks.filter((task) => task.status === "done");
   const overdueTasks = userTasks.filter((task) => task.status === "overdue");

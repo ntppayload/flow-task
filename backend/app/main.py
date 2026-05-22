@@ -14,6 +14,9 @@ from app.api.analytics import router as analytics_router
 from app.api.ai import router as ai_router
 from app.api.periods import router as periods_router
 from app.api.auth import router as auth_router
+from app.api.attachments import router as attachments_router
+from app.api.notifications import router as notifications_router
+from app.api.reports import router as reports_router
 
 logger = logging.getLogger("taskflow")
 
@@ -70,6 +73,9 @@ app.include_router(tasks_router)
 app.include_router(periods_router)
 app.include_router(analytics_router)
 app.include_router(ai_router)
+app.include_router(attachments_router)
+app.include_router(notifications_router)
+app.include_router(reports_router)
 
 
 @app.get("/health")

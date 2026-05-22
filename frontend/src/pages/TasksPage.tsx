@@ -5,9 +5,13 @@ import {
   Badge,
   Button,
   Container,
+  FileInput,
   Group,
   Loader,
   Modal,
+  MultiSelect,
+  Paper,
+  Progress,
   Select,
   SimpleGrid,
   Stack,
@@ -51,6 +55,13 @@ interface UserLite {
 interface DepartmentLite {
   id: string;
   name: string;
+}
+
+interface AttachmentLite {
+  id: string;
+  filename: string;
+  size: number;
+  created_at: string;
 }
 
 const statusLabels: Record<TaskStatus, string> = {
@@ -181,6 +192,16 @@ export default function TasksPage() {
     closeDetails();
   };
 
+  const exportReport = async (kind: "tasks" | "summary") => {
+    const { data } = await api.get<Blob>(`/api/reports/${kind}.csv`, { responseType: "blob" });
+    const url = window.URL.createObjectURL(data);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${kind}.csv`;
+    link.click();
+    window.URL.revokeObjectURL(url);
+  };
+
   return (
     <Container fluid className="page-shell">
       <section className="page-hero">
@@ -196,9 +217,17 @@ export default function TasksPage() {
             </Text>
           </div>
           {canManageTask(user?.role) && (
-            <Button size="md" radius="xl" color="teal" onClick={openCreate}>
-              Создать задачу
-            </Button>
+            <Group>
+              <Button size="md" radius="xl" color="teal" onClick={openCreate}>
+                Создать задачу
+              </Button>
+              <Button size="md" radius="xl" color="teal" variant="light" onClick={() => exportReport("tasks")}>
+                Экспорт задач
+              </Button>
+              <Button size="md" radius="xl" color="teal" variant="subtle" onClick={() => exportReport("summary")}>
+                Сводка CSV
+              </Button>
+            </Group>
           )}
         </Group>
       </section>
@@ -227,11 +256,12 @@ export default function TasksPage() {
           <Tabs.List mb="md">
             <Tabs.Tab value="kanban">Канбан</Tabs.Tab>
             <Tabs.Tab value="list">Список</Tabs.Tab>
+            <Tabs.Tab value="calendar">Календарь</Tabs.Tab>
             {user && user.role !== "employee" && <Tabs.Tab value="tree">Иерархия</Tabs.Tab>}
           </Tabs.List>
 
           <Tabs.Panel value="kanban">
-            <KanbanBoard />
+            <KanbanBoard onTaskOpen={loadHistory} />
           </Tabs.Panel>
 
           <Tabs.Panel value="list">
@@ -241,6 +271,14 @@ export default function TasksPage() {
               departmentNameById={departmentNameById}
               onOpen={loadHistory}
               onUserOpen={openUserProfile}
+            />
+          </Tabs.Panel>
+
+          <Tabs.Panel value="calendar">
+            <TaskCalendar
+              tasks={tasks}
+              userNameById={userNameById}
+              onOpen={loadHistory}
             />
           </Tabs.Panel>
 
@@ -263,7 +301,7 @@ export default function TasksPage() {
                       </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
-                      <TaskTreeView tasks={hierarchyTasks} />
+                      <TaskTreeView tasks={hierarchyTasks} onOpen={loadHistory} />
                     </Table.Tbody>
                   </Table>
                 </div>
@@ -320,6 +358,58 @@ export default function TasksPage() {
   );
 }
 
+function TaskCalendar({
+  tasks,
+  userNameById,
+  onOpen,
+}: {
+  tasks: Task[];
+  userNameById: Record<string, string>;
+  onOpen: (task: Task) => void;
+}) {
+  const grouped = useMemo(() => {
+    return tasks.reduce<Record<string, Task[]>>((acc, task) => {
+      const key = task.deadline || "Без дедлайна";
+      acc[key] = [...(acc[key] || []), task];
+      return acc;
+    }, {});
+  }, [tasks]);
+
+  const dates = Object.keys(grouped).sort();
+  if (!dates.length) {
+    return <Alert color="gray" title="Нет задач">Для выбранных фильтров дедлайнов не найдено.</Alert>;
+  }
+
+  return (
+    <SimpleGrid cols={{ base: 1, md: 3 }} spacing="md">
+      {dates.map((date) => (
+        <Paper key={date} className="glass-card" radius="xl" p="md">
+          <Stack gap="sm">
+            <Group justify="space-between">
+              <Text fw={900}>{date}</Text>
+              <Badge color={date !== "Без дедлайна" && date < new Date().toISOString().slice(0, 10) ? "red" : "teal"} variant="light">
+                {grouped[date].length}
+              </Badge>
+            </Group>
+            {grouped[date].map((task) => (
+              <UnstyledButton key={task.id} className="calendar-task" onClick={() => onOpen(task)}>
+                <Text fw={800}>{task.title}</Text>
+                <Text size="xs" c="dimmed">{userNameById[task.assignee_id] || task.assignee_id}</Text>
+                <Progress
+                  value={task.status === "done" ? 100 : task.status === "in_review" ? 75 : task.status === "in_progress" ? 45 : task.status === "overdue" ? 20 : 5}
+                  color={task.status === "overdue" ? "red" : "teal"}
+                  mt={8}
+                  radius="xl"
+                />
+              </UnstyledButton>
+            ))}
+          </Stack>
+        </Paper>
+      ))}
+    </SimpleGrid>
+  );
+}
+
 function TaskList({
   tasks,
   userNameById,
@@ -358,7 +448,7 @@ function TaskList({
         </Table.Thead>
         <Table.Tbody>
           {tasks.map((task) => (
-            <Table.Tr key={task.id}>
+            <Table.Tr key={task.id} onClick={() => onOpen(task)} style={{ cursor: "pointer" }}>
               <Table.Td>
                 <Text fw={900}>{task.title}</Text>
                 {task.description && (
@@ -386,7 +476,14 @@ function TaskList({
               <Table.Td>{periodLabels[task.period]}</Table.Td>
               <Table.Td>{task.deadline || "без срока"}</Table.Td>
               <Table.Td>
-                <ActionIcon variant="light" color="teal" onClick={() => onOpen(task)}>
+                <ActionIcon
+                  variant="light"
+                  color="teal"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onOpen(task);
+                  }}
+                >
                   ↺
                 </ActionIcon>
               </Table.Td>
@@ -419,6 +516,18 @@ function TaskDetails({
 }) {
   const [comment, setComment] = useState("");
   const [commentError, setCommentError] = useState<string | null>(null);
+  const [attachments, setAttachments] = useState<AttachmentLite[]>([]);
+  const [file, setFile] = useState<File | null>(null);
+  const userNameById = useMemo(
+    () => Object.fromEntries(users.map((item) => [item.id, item.name])),
+    [users]
+  );
+  const subtasks = useMemo(() => tasks.filter((item) => item.parent_task_id === task.id), [task.id, tasks]);
+  const progress = task.status === "done" ? 100 : task.status === "in_review" ? 75 : task.status === "in_progress" ? 45 : task.status === "overdue" ? 20 : 5;
+
+  useEffect(() => {
+    api.get<AttachmentLite[]>(`/api/tasks/${task.id}/attachments`).then(({ data }) => setAttachments(data)).catch(() => setAttachments([]));
+  }, [task.id]);
 
   const addComment = async () => {
     if (!comment.trim()) return;
@@ -432,8 +541,46 @@ function TaskDetails({
     }
   };
 
+  const uploadAttachment = async () => {
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("file", file);
+    const { data } = await api.post<AttachmentLite>(`/api/tasks/${task.id}/attachments`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    setAttachments((items) => [data, ...items]);
+    setFile(null);
+  };
+
   return (
     <Stack gap="xl">
+      <Paper className="glass-card" radius="xl" p="md">
+        <Stack gap="sm">
+          <Group justify="space-between">
+            <Title order={4}>Сводка задачи</Title>
+            <Badge color={task.status === "overdue" ? "red" : "teal"} variant="light">
+              {statusLabels[task.status]}
+            </Badge>
+          </Group>
+          <Text>{task.description || "Описание задачи пока не заполнено."}</Text>
+          <SimpleGrid cols={{ base: 1, sm: 3 }}>
+            <div>
+              <Text size="xs" c="dimmed">Ответственный</Text>
+              <Text fw={800}>{userNameById[task.assignee_id] || task.assignee_id}</Text>
+            </div>
+            <div>
+              <Text size="xs" c="dimmed">Участники</Text>
+              <Text fw={800}>{(task.collaborator_ids || []).map((id) => userNameById[id] || id).join(", ") || "не назначены"}</Text>
+            </div>
+            <div>
+              <Text size="xs" c="dimmed">Дедлайн</Text>
+              <Text fw={800}>{task.deadline || "без срока"}</Text>
+            </div>
+          </SimpleGrid>
+          <Progress value={progress} color={task.status === "overdue" ? "red" : "teal"} radius="xl" />
+        </Stack>
+      </Paper>
+
       <TaskForm
         mode="edit"
         users={users}
@@ -443,6 +590,57 @@ function TaskDetails({
         readOnly={!canManage}
         onSubmit={onUpdated}
       />
+
+      <Stack gap="sm">
+        <Title order={4}>Подзадачи</Title>
+        {subtasks.length ? (
+          <Stack gap="xs">
+            {subtasks.map((subtask) => (
+              <Paper key={subtask.id} withBorder radius="lg" p="sm">
+                <Group justify="space-between">
+                  <Text fw={800}>{subtask.title}</Text>
+                  <Badge color={statusColors[subtask.status]} variant="light">{statusLabels[subtask.status]}</Badge>
+                </Group>
+              </Paper>
+            ))}
+          </Stack>
+        ) : (
+          <Text c="dimmed">Подзадачи пока не прикреплены.</Text>
+        )}
+      </Stack>
+
+      <Stack gap="sm">
+        <Title order={4}>Файлы</Title>
+        <Group align="end">
+          <FileInput value={file} onChange={setFile} label="Прикрепить файл" placeholder="Выберите файл" />
+          <Button color="teal" radius="xl" disabled={!file} onClick={uploadAttachment}>Загрузить</Button>
+        </Group>
+        {attachments.length ? (
+          <Stack gap="xs">
+            {attachments.map((attachment) => (
+              <Paper key={attachment.id} withBorder radius="lg" p="sm">
+                <Group justify="space-between">
+                  <div>
+                    <Text fw={800}>{attachment.filename}</Text>
+                    <Text size="xs" c="dimmed">{Math.ceil(attachment.size / 1024)} КБ · {new Date(attachment.created_at).toLocaleString("ru-RU")}</Text>
+                  </div>
+                  <Button
+                    component="a"
+                    href={`${api.defaults.baseURL}/api/attachments/${attachment.id}/download`}
+                    target="_blank"
+                    variant="light"
+                    radius="xl"
+                  >
+                    Скачать
+                  </Button>
+                </Group>
+              </Paper>
+            ))}
+          </Stack>
+        ) : (
+          <Text c="dimmed">Файлов пока нет.</Text>
+        )}
+      </Stack>
 
       <Stack gap="sm">
         <Title order={4}>Комментарий</Title>
@@ -520,6 +718,7 @@ function TaskForm({
   const [priority, setPriority] = useState<TaskPriority>(initialTask?.priority || "medium");
   const [status, setStatus] = useState<TaskStatus>(initialTask?.status || "new");
   const [assigneeId, setAssigneeId] = useState<string | null>(initialTask?.assignee_id || null);
+  const [collaboratorIds, setCollaboratorIds] = useState<string[]>(initialTask?.collaborator_ids || []);
   const [departmentId, setDepartmentId] = useState<string | null>(initialTask?.department_id || null);
   const [period, setPeriod] = useState<TaskPeriod>(initialTask?.period || selectedPeriod);
   const [parentTaskId, setParentTaskId] = useState<string | null>(initialTask?.parent_task_id || null);
@@ -566,6 +765,7 @@ function TaskForm({
         title,
         description,
         assignee_id: assigneeId,
+        collaborator_ids: collaboratorIds,
         department_id: effectiveDepartmentId,
         parent_task_id: parentTaskId,
         deadline: deadline || null,
@@ -618,6 +818,15 @@ function TaskForm({
             searchable
             disabled={readOnly}
             required
+          />
+          <MultiSelect
+            label="Участники"
+            data={availableUsers.filter((item) => item.id !== assigneeId).map((item) => ({ value: item.id, label: item.name }))}
+            value={collaboratorIds}
+            onChange={setCollaboratorIds}
+            searchable
+            disabled={readOnly}
+            placeholder="Добавьте участников задачи"
           />
           <Select
             label="Отдел"

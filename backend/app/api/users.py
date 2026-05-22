@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from datetime import datetime
 
 from bson import ObjectId
@@ -14,6 +14,8 @@ departments_router = APIRouter(prefix="/api/departments", tags=["departments"])
 
 
 async def _get_user_by_id(user_id: str):
+    if settings.mock_db:
+        return await mock_db.find_one("users", user_id)
     try:
         return await User.get(ObjectId(user_id))
     except (InvalidId, ValueError):
@@ -48,6 +50,17 @@ def _dept_to_dict(dept: Department) -> dict:
     }
 
 
+def _user_role(user) -> str | None:
+    return user.get("role") if isinstance(user, dict) else getattr(user, "role", None)
+
+
+async def _require_admin(x_demo_user_id: str | None):
+    user = await _get_user_by_id(x_demo_user_id) if x_demo_user_id else None
+    if user and _user_role(user) == "admin":
+        return
+    raise HTTPException(status_code=403, detail="Только администратор может изменять пользователей и отделы")
+
+
 @router.get("", response_model=list[UserResponse])
 async def list_users():
     if settings.mock_db:
@@ -70,7 +83,8 @@ async def get_user(user_id: str):
 
 
 @router.post("", response_model=UserResponse, status_code=201)
-async def create_user(data: UserCreate):
+async def create_user(data: UserCreate, x_demo_user_id: str | None = Header(None)):
+    await _require_admin(x_demo_user_id)
     if settings.mock_db:
         doc = await mock_db.insert_one("users", {
             **data.model_dump(),
@@ -83,7 +97,8 @@ async def create_user(data: UserCreate):
 
 
 @router.put("/{user_id}", response_model=UserResponse)
-async def update_user(user_id: str, data: UserUpdate):
+async def update_user(user_id: str, data: UserUpdate, x_demo_user_id: str | None = Header(None)):
+    await _require_admin(x_demo_user_id)
     if settings.mock_db:
         updates = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v is not None}
         updated = await mock_db.update_one("users", user_id, updates)
@@ -102,7 +117,8 @@ async def update_user(user_id: str, data: UserUpdate):
 
 
 @router.delete("/{user_id}", status_code=204)
-async def delete_user(user_id: str):
+async def delete_user(user_id: str, x_demo_user_id: str | None = Header(None)):
+    await _require_admin(x_demo_user_id)
     if settings.mock_db:
         deleted = await mock_db.delete_one("users", user_id)
         if not deleted:
@@ -136,7 +152,8 @@ async def get_department(dept_id: str):
 
 
 @departments_router.post("", response_model=DepartmentResponse, status_code=201)
-async def create_department(data: DepartmentCreate):
+async def create_department(data: DepartmentCreate, x_demo_user_id: str | None = Header(None)):
+    await _require_admin(x_demo_user_id)
     if settings.mock_db:
         doc = await mock_db.insert_one("departments", {
             **data.model_dump(),
@@ -149,7 +166,8 @@ async def create_department(data: DepartmentCreate):
 
 
 @departments_router.put("/{dept_id}", response_model=DepartmentResponse)
-async def update_department(dept_id: str, data: DepartmentUpdate):
+async def update_department(dept_id: str, data: DepartmentUpdate, x_demo_user_id: str | None = Header(None)):
+    await _require_admin(x_demo_user_id)
     if settings.mock_db:
         updates = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v is not None}
         updated = await mock_db.update_one("departments", dept_id, updates)
@@ -168,7 +186,8 @@ async def update_department(dept_id: str, data: DepartmentUpdate):
 
 
 @departments_router.delete("/{dept_id}", status_code=204)
-async def delete_department(dept_id: str):
+async def delete_department(dept_id: str, x_demo_user_id: str | None = Header(None)):
+    await _require_admin(x_demo_user_id)
     if settings.mock_db:
         deleted = await mock_db.delete_one("departments", dept_id)
         if not deleted:

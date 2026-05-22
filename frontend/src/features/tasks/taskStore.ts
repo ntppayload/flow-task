@@ -10,6 +10,7 @@ export type Task = {
   title: string;
   description: string;
   assignee_id: string;
+  collaborator_ids: string[];
   department_id: string;
   parent_task_id: string | null;
   period: TaskPeriod;
@@ -72,7 +73,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       if (filters.deadline_to) params.set("deadline_to", filters.deadline_to);
 
       const { data } = await api.get<Task[]>(`/api/tasks?${params.toString()}`);
-      set({ tasks: data });
+      set({ tasks: data.map((task) => ({ ...task, collaborator_ids: task.collaborator_ids || [] })) });
     } finally {
       set({ loading: false });
     }

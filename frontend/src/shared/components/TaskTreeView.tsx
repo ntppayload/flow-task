@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ActionIcon, Badge, Group, Table, Text } from "@mantine/core";
+import type { Task } from "../../features/tasks/taskStore";
 
 const statusColors: Record<string, string> = {
   new: "gray",
@@ -31,42 +32,45 @@ const periodLabels: Record<string, string> = {
   week: "Неделя",
 };
 
-interface TaskNode {
-  id: string;
-  title: string;
-  status: string;
-  priority: string;
-  period: string;
-  deadline: string | null;
+type TaskNode = Task & {
   children: TaskNode[];
-}
+};
 
 interface TaskTreeViewProps {
   tasks: TaskNode[];
   level?: number;
+  onOpen?: (task: TaskNode) => void;
 }
 
-export default function TaskTreeView({ tasks, level = 0 }: TaskTreeViewProps) {
+export default function TaskTreeView({ tasks, level = 0, onOpen }: TaskTreeViewProps) {
   return (
     <>
       {tasks.map((task) => (
-        <TaskRow key={task.id} task={task} level={level} />
+        <TaskRow key={task.id} task={task} level={level} onOpen={onOpen} />
       ))}
     </>
   );
 }
 
-function TaskRow({ task, level }: { task: TaskNode; level: number }) {
+function TaskRow({ task, level, onOpen }: { task: TaskNode; level: number; onOpen?: (task: TaskNode) => void }) {
   const [opened, setOpened] = useState(level < 1);
   const hasChildren = task.children && task.children.length > 0;
 
   return (
     <>
-      <Table.Tr>
+      <Table.Tr onClick={() => onOpen?.(task)} style={{ cursor: onOpen ? "pointer" : undefined }}>
         <Table.Td style={{ paddingLeft: `${level * 28 + 16}px` }}>
           <Group gap="xs" wrap="nowrap">
             {hasChildren ? (
-              <ActionIcon variant="light" color="teal" size="sm" onClick={() => setOpened(!opened)}>
+              <ActionIcon
+                variant="light"
+                color="teal"
+                size="sm"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setOpened(!opened);
+                }}
+              >
                 {opened ? "−" : "+"}
               </ActionIcon>
             ) : (
@@ -93,7 +97,7 @@ function TaskRow({ task, level }: { task: TaskNode; level: number }) {
         <Table.Td>{periodLabels[task.period] || task.period}</Table.Td>
         <Table.Td>{task.deadline || "без срока"}</Table.Td>
       </Table.Tr>
-      {hasChildren && opened && <TaskTreeView tasks={task.children} level={level + 1} />}
+      {hasChildren && opened && <TaskTreeView tasks={task.children} level={level + 1} onOpen={onOpen} />}
     </>
   );
 }

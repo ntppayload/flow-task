@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   AppShell,
   Avatar,
@@ -13,6 +14,16 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../features/auth/authStore";
+import { api } from "../api/client";
+
+type NotificationItem = {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  read: boolean;
+  created_at: string;
+};
 
 const roleLabels: Record<string, string> = {
   employee: "Сотрудник",
@@ -21,10 +32,9 @@ const roleLabels: Record<string, string> = {
 };
 
 const navItems = [
-  { label: "Панель управления", path: "/dashboard", icon: "⌁" },
-  { label: "Задачи и канбан", path: "/tasks", icon: "▦" },
+  { label: "Канбан", path: "/tasks", icon: "▦" },
+  { label: "AI и аналитика", path: "/ai", icon: "✦" },
   { label: "Команда", path: "/users", icon: "◎", roles: ["admin"] },
-  { label: "AI-помощник", path: "/ai", icon: "✦" },
 ];
 
 export default function Layout() {
@@ -33,6 +43,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const filteredNav = navItems.filter(
     (item) => !item.roles || (user && item.roles.includes(user.role))
@@ -42,6 +53,18 @@ export default function Layout() {
     logout();
     navigate("/login");
   };
+
+  useEffect(() => {
+    if (!user) return;
+    api.get<NotificationItem[]>("/api/notifications").then(({ data }) => setNotifications(data)).catch(() => setNotifications([]));
+  }, [user]);
+
+  const markNotificationRead = async (notification: NotificationItem) => {
+    setNotifications((items) => items.map((item) => item.id === notification.id ? { ...item, read: true } : item));
+    await api.patch(`/api/notifications/${notification.id}/read`).catch(() => undefined);
+  };
+
+  const unreadCount = notifications.filter((notification) => !notification.read).length;
 
   return (
     <AppShell
@@ -72,6 +95,24 @@ export default function Layout() {
           </Group>
 
           {user && (
+            <Group gap="sm">
+              <Menu position="bottom-end" shadow="xl" width={340}>
+                <Menu.Target>
+                  <Button variant="light" color="teal" radius="xl">
+                    Уведомления {unreadCount > 0 ? `(${unreadCount})` : ""}
+                  </Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Menu.Label>Рабочие события</Menu.Label>
+                  {notifications.length === 0 && <Menu.Item disabled>Пока нет уведомлений</Menu.Item>}
+                  {notifications.slice(0, 8).map((notification) => (
+                    <Menu.Item key={notification.id} onClick={() => markNotificationRead(notification)}>
+                      <Text fw={notification.read ? 500 : 900}>{notification.title}</Text>
+                      <Text size="xs" c="dimmed" lineClamp={2}>{notification.message}</Text>
+                    </Menu.Item>
+                  ))}
+                </Menu.Dropdown>
+              </Menu>
             <Menu position="bottom-end" shadow="xl" width={260}>
               <Menu.Target>
                 <Button variant="subtle" color="dark" radius="xl" px="xs">
@@ -99,6 +140,7 @@ export default function Layout() {
                 </Menu.Item>
               </Menu.Dropdown>
             </Menu>
+            </Group>
           )}
         </Group>
       </AppShell.Header>

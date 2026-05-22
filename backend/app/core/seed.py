@@ -174,6 +174,8 @@ TASKS = [
 
 
 def _with_timestamps(item: dict, created_at: str = "2026-05-01T09:00:00") -> dict:
+    if "assignee_id" in item and "collaborator_ids" not in item:
+        item = {**item, "collaborator_ids": []}
     return {
         **item,
         "created_at": item.get("created_at", created_at),
@@ -234,6 +236,7 @@ async def seed_data():
                 title=task["title"],
                 description=task["description"],
                 assignee_id=user_map[task["assignee_id"]],
+                collaborator_ids=[user_map[user_id] for user_id in task.get("collaborator_ids", [])],
                 department_id=dept_map[task["department_id"]],
                 parent_task_id=task_map.get(parent_id) if parent_id else None,
                 period=task["period"],
