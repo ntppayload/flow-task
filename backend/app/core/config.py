@@ -4,7 +4,11 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     mongodb_uri: str = "mongodb://localhost:27017/taskflow"
     ai_enabled: bool = True
-    ai_provider: str = "stub"
+    ai_provider: str = "ollama"
+    ollama_url: str = "https://ollama.com/api"
+    ollama_model: str = "deepseek-v4-flash:cloud"
+    ollama_api_key: str = ""
+    ai_timeout: int = 30
     telegram_enabled: bool = False
     telegram_bot_token: str = ""
     seed_data: bool = True
