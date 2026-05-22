@@ -482,11 +482,36 @@ function TaskForm({
   const [period, setPeriod] = useState<TaskPeriod>(initialTask?.period || selectedPeriod);
   const [parentTaskId, setParentTaskId] = useState<string | null>(initialTask?.parent_task_id || null);
   const [deadline, setDeadline] = useState(initialTask?.deadline || "");
+  const isTeamLead = user?.role === "team_lead";
+  const isAdmin = user?.role === "admin";
+  const availableUsers = useMemo(
+    () => (isTeamLead ? users.filter((item) => item.department_id === user?.department_id) : users),
+    [isTeamLead, user?.department_id, users]
+  );
+  const departmentByUserId = useMemo(
+    () => Object.fromEntries(users.map((item) => [item.id, item.department_id || null])),
+    [users]
+  );
+  const effectiveDepartmentId = isTeamLead ? user?.department_id || null : departmentId;
+
+  const handleAssigneeChange = (value: string | null) => {
+    setAssigneeId(value);
+    if (isTeamLead) {
+      setDepartmentId(user?.department_id || null);
+      return;
+    }
+    if (isAdmin && value) {
+      const nextDepartmentId = departmentByUserId[value];
+      if (nextDepartmentId) {
+        setDepartmentId(nextDepartmentId);
+      }
+    }
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (readOnly) return;
-    if (!assigneeId || !departmentId || !user) {
+    if (!assigneeId || !effectiveDepartmentId || !user) {
       setFormError("Выберите ответственного и отдел.");
       return;
     }
@@ -499,7 +524,7 @@ function TaskForm({
         title,
         description,
         assignee_id: assigneeId,
-        department_id: departmentId,
+        department_id: effectiveDepartmentId,
         parent_task_id: parentTaskId,
         deadline: deadline || null,
         priority,
@@ -512,8 +537,12 @@ function TaskForm({
         : await api.put<Task>(`/api/tasks/${initialTask?.id}`, payload);
       onSubmit(data);
       onClose?.();
-    } catch {
-      setFormError(mode === "create" ? "Не удалось создать задачу." : "Не удалось сохранить изменения.");
+    } catch (error: unknown) {
+      const fallback = mode === "create" ? "Не удалось создать задачу." : "Не удалось сохранить изменения.";
+      const response = typeof error === "object" && error !== null && "response" in error
+        ? (error as { response?: { data?: { detail?: unknown } } }).response
+        : undefined;
+      setFormError(typeof response?.data?.detail === "string" ? response.data.detail : fallback);
     } finally {
       setSubmitting(false);
     }
@@ -541,9 +570,9 @@ function TaskForm({
         <SimpleGrid cols={{ base: 1, sm: 2 }}>
           <Select
             label="Ответственный"
-            data={users.map((item) => ({ value: item.id, label: item.name }))}
+            data={availableUsers.map((item) => ({ value: item.id, label: item.name }))}
             value={assigneeId}
-            onChange={setAssigneeId}
+            onChange={handleAssigneeChange}
             searchable
             disabled={readOnly}
             required
@@ -551,10 +580,10 @@ function TaskForm({
           <Select
             label="Отдел"
             data={departments.map((item) => ({ value: item.id, label: item.name }))}
-            value={departmentId}
+            value={effectiveDepartmentId}
             onChange={setDepartmentId}
             searchable
-            disabled={readOnly}
+            disabled={readOnly || isTeamLead}
             required
           />
           <Select

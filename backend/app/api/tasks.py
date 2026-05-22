@@ -48,6 +48,9 @@ class CommentCreate(BaseModel):
     text: str
 
 
+TEAM_LEAD_ASSIGNEE_ERROR = "Руководитель может назначать задачи только сотрудникам своего отдела"
+
+
 async def _get_task_by_id(task_id: str):
     try:
         return await TaskDoc.get(ObjectId(task_id))
@@ -80,6 +83,15 @@ def _user_role(user) -> str | None:
 
 def _user_department(user) -> str | None:
     return user.get("department_id") if isinstance(user, dict) else getattr(user, "department_id", None)
+
+
+def _same_department(left: str | None, right: str | None) -> bool:
+    return bool(left and right and str(left) == str(right))
+
+
+async def _is_user_in_department(user_id: str, department_id: str | None) -> bool:
+    assignee = await _get_user_by_id(user_id)
+    return _same_department(_user_department(assignee), department_id)
 
 
 def _task_to_dict(task: TaskDoc) -> dict:
@@ -122,17 +134,15 @@ def _can_read(user, task: dict) -> bool:
     if role == "admin":
         return True
     if role == "team_lead":
-        return task.get("department_id") == _user_department(user)
+        return _same_department(task.get("department_id"), _user_department(user))
     return task.get("assignee_id") == _user_id(user)
 
 
-def _can_create(user, department_id: str) -> bool:
+def _can_create(user) -> bool:
     if not user:
         return True
     role = _user_role(user)
-    if role == "admin":
-        return True
-    return role == "team_lead" and department_id == _user_department(user)
+    return role in ("admin", "team_lead")
 
 
 def _can_delete(user, task: dict) -> bool:
@@ -141,16 +151,20 @@ def _can_delete(user, task: dict) -> bool:
     role = _user_role(user)
     if role == "admin":
         return True
-    return role == "team_lead" and task.get("department_id") == _user_department(user)
+    return role == "team_lead" and _same_department(task.get("department_id"), _user_department(user))
 
 
-def _allowed_updates(user, task: dict, updates: dict) -> dict:
+async def _allowed_updates(user, task: dict, updates: dict) -> dict:
     if not user:
         return updates
     role = _user_role(user)
     if role == "admin":
         return updates
-    if role == "team_lead" and task.get("department_id") == _user_department(user):
+    if role == "team_lead" and _same_department(task.get("department_id"), _user_department(user)):
+        if "assignee_id" in updates and not await _is_user_in_department(updates["assignee_id"], _user_department(user)):
+            raise HTTPException(status_code=403, detail=TEAM_LEAD_ASSIGNEE_ERROR)
+        if "department_id" in updates and not _same_department(updates["department_id"], _user_department(user)):
+            updates = {**updates, "department_id": _user_department(user)}
         return updates
     if task.get("assignee_id") == _user_id(user):
         allowed = {"status"}
@@ -286,11 +300,16 @@ async def get_task(task_id: str, x_demo_user_id: str | None = Header(None)):
 @router.post("", status_code=201)
 async def create_task(data: TaskCreate, x_demo_user_id: str | None = Header(None)):
     current_user = await _get_user_by_id(x_demo_user_id)
-    if not _can_create(current_user, data.department_id):
-        raise HTTPException(status_code=403, detail="Not enough permissions")
+    if not _can_create(current_user):
+        raise HTTPException(status_code=403, detail="Сотрудник не может создавать задачи")
 
     creator_id = _user_id(current_user) or data.created_by or "system"
     payload = {**data.model_dump(), "created_by": creator_id}
+    if _user_role(current_user) == "team_lead":
+        lead_department = _user_department(current_user)
+        if not await _is_user_in_department(data.assignee_id, lead_department):
+            raise HTTPException(status_code=403, detail=TEAM_LEAD_ASSIGNEE_ERROR)
+        payload["department_id"] = lead_department
 
     if settings.mock_db:
         doc = await mock_db.insert_one("tasks", {
@@ -329,7 +348,7 @@ async def update_task(task_id: str, data: TaskUpdate, x_demo_user_id: str | None
         task = await mock_db.find_one("tasks", task_id)
         if not task:
             raise HTTPException(status_code=404, detail="Task not found")
-        updates = _allowed_updates(current_user, task, data.model_dump(exclude_unset=True))
+        updates = await _allowed_updates(current_user, task, data.model_dump(exclude_unset=True))
         if not updates:
             raise HTTPException(status_code=403, detail="Not enough permissions")
 
@@ -355,7 +374,7 @@ async def update_task(task_id: str, data: TaskUpdate, x_demo_user_id: str | None
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
     item = _task_to_dict(task)
-    updates = _allowed_updates(current_user, item, data.model_dump(exclude_unset=True))
+    updates = await _allowed_updates(current_user, item, data.model_dump(exclude_unset=True))
     if not updates:
         raise HTTPException(status_code=403, detail="Not enough permissions")
 
