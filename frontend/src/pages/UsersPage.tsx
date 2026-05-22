@@ -16,11 +16,15 @@ import {
   Text,
   TextInput,
   Title,
+  UnstyledButton,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
+import { api } from "../shared/api/client";
 import { useDepartmentStore } from "../features/auth/departmentStore";
 import { useUserStore } from "../features/auth/userStore";
 import type { UserRole } from "../features/auth/types";
+import type { Task } from "../features/tasks/taskStore";
+import UserProfileDrawer from "../shared/components/UserProfileDrawer";
 
 const roleColors: Record<UserRole, string> = {
   employee: "gray",
@@ -42,11 +46,20 @@ export default function UsersPage() {
   const departments = useDepartmentStore((state) => state.departments);
   const fetchDepartments = useDepartmentStore((state) => state.fetchDepartments);
   const [opened, { open, close }] = useDisclosure(false);
+  const [profileOpened, { open: openProfile, close: closeProfile }] = useDisclosure(false);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [tasks, setTasks] = useState<Task[]>([]);
 
   useEffect(() => {
     fetchUsers();
     fetchDepartments();
   }, [fetchUsers, fetchDepartments]);
+
+  useEffect(() => {
+    api.get<Task[]>("/api/tasks").then(({ data }) => setTasks(data)).catch(() => setTasks([]));
+  }, []);
+
+  const selectedUser = users.find((user) => user.id === selectedUserId) || null;
 
   const departmentNameById = useMemo(
     () => Object.fromEntries(departments.map((department) => [department.id, department.name])),
@@ -133,7 +146,15 @@ export default function UsersPage() {
                         {user.name.charAt(0)}
                       </Avatar>
                       <div>
-                        <Text fw={900}>{user.name}</Text>
+                        <UnstyledButton
+                          className="person-link"
+                          onClick={() => {
+                            setSelectedUserId(user.id);
+                            openProfile();
+                          }}
+                        >
+                          {user.name}
+                        </UnstyledButton>
                         <Text size="xs" c="dimmed">
                           {user.id}
                         </Text>
@@ -163,6 +184,14 @@ export default function UsersPage() {
       <Modal opened={opened} onClose={close} title="Новый пользователь" radius="xl">
         <UserForm onClose={close} />
       </Modal>
+
+      <UserProfileDrawer
+        opened={profileOpened}
+        onClose={closeProfile}
+        user={selectedUser}
+        tasks={tasks}
+        departments={departments}
+      />
     </Container>
   );
 }

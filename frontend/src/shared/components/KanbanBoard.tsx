@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Badge, Card, Group, Paper, ScrollArea, Stack, Text, Tooltip, ActionIcon } from "@mantine/core";
+import { Alert, Badge, Card, Group, Paper, ScrollArea, Stack, Text, Tooltip, ActionIcon, UnstyledButton } from "@mantine/core";
 import { api } from "../api/client";
 import { useTaskStore, type Task, type TaskStatus } from "../../features/tasks/taskStore";
+import UserProfileDrawer from "./UserProfileDrawer";
 
 const columns: Array<{ key: TaskStatus; label: string; hint: string; color: string }> = [
   { key: "new", label: "Новые", hint: "ожидают старта", color: "gray" },
@@ -28,6 +29,15 @@ const priorityColors: Record<string, string> = {
 interface UserLite {
   id: string;
   name: string;
+  email?: string;
+  role?: string;
+  department_id?: string | null;
+  telegram_id?: string | null;
+}
+
+interface DepartmentLite {
+  id: string;
+  name: string;
 }
 
 const statusOrder = columns.map((column) => column.key);
@@ -38,9 +48,20 @@ export default function KanbanBoard() {
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [users, setUsers] = useState<UserLite[]>([]);
+  const [departments, setDepartments] = useState<DepartmentLite[]>([]);
+  const [selectedUser, setSelectedUser] = useState<UserLite | null>(null);
+  const [profileOpened, setProfileOpened] = useState(false);
 
   useEffect(() => {
-    api.get<UserLite[]>("/api/users").then(({ data }) => setUsers(data)).catch(() => setUsers([]));
+    Promise.all([api.get<UserLite[]>("/api/users"), api.get<DepartmentLite[]>("/api/departments")])
+      .then(([usersRes, departmentsRes]) => {
+        setUsers(usersRes.data);
+        setDepartments(departmentsRes.data);
+      })
+      .catch(() => {
+        setUsers([]);
+        setDepartments([]);
+      });
   }, []);
 
   const userNameById = useMemo(
@@ -76,6 +97,13 @@ export default function KanbanBoard() {
     const nextIndex = direction === "right" ? currentIndex + 1 : currentIndex - 1;
     const nextStatus = statusOrder[nextIndex];
     if (nextStatus) await moveTaskToStatus(task, nextStatus);
+  };
+
+  const openUserProfile = (userId: string) => {
+    const profile = users.find((item) => item.id === userId);
+    if (!profile) return;
+    setSelectedUser(profile);
+    setProfileOpened(true);
   };
 
   if (tasks.length === 0) {
@@ -177,9 +205,9 @@ export default function KanbanBoard() {
                         </Text>
                       )}
                       <Group justify="space-between" mt="sm">
-                        <Text size="xs" c="dimmed">
+                        <UnstyledButton className="person-link" onClick={() => openUserProfile(task.assignee_id)}>
                           {userNameById[task.assignee_id] || task.assignee_id}
-                        </Text>
+                        </UnstyledButton>
                         <Text size="xs" c={task.status === "overdue" ? "red" : "dimmed"}>
                           {task.deadline || "без срока"}
                         </Text>
@@ -192,6 +220,13 @@ export default function KanbanBoard() {
           })}
         </Group>
       </ScrollArea>
+      <UserProfileDrawer
+        opened={profileOpened}
+        onClose={() => setProfileOpened(false)}
+        user={selectedUser}
+        tasks={tasks}
+        departments={departments}
+      />
     </Stack>
   );
 }

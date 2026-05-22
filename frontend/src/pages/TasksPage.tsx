@@ -18,6 +18,7 @@ import {
   Textarea,
   Timeline,
   Title,
+  UnstyledButton,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { api } from "../shared/api/client";
@@ -25,6 +26,7 @@ import KanbanBoard from "../shared/components/KanbanBoard";
 import PeriodSelector from "../shared/components/PeriodSelector";
 import TaskFilters from "../shared/components/TaskFilters";
 import TaskTreeView from "../shared/components/TaskTreeView";
+import UserProfileDrawer from "../shared/components/UserProfileDrawer";
 import { useAuthStore } from "../features/auth/authStore";
 import {
   useTaskStore,
@@ -40,7 +42,10 @@ type TaskNode = Task & { children: TaskNode[] };
 interface UserLite {
   id: string;
   name: string;
+  email?: string;
+  role?: string;
   department_id?: string | null;
+  telegram_id?: string | null;
 }
 
 interface DepartmentLite {
@@ -92,6 +97,7 @@ export default function TasksPage() {
   const loading = useTaskStore((state) => state.loading);
   const filters = useTaskStore((state) => state.filters);
   const fetchTasks = useTaskStore((state) => state.fetchTasks);
+  const setFilters = useTaskStore((state) => state.setFilters);
   const addTask = useTaskStore((state) => state.addTask);
   const patchTask = useTaskStore((state) => state.updateTask);
   const removeTask = useTaskStore((state) => state.deleteTask);
@@ -101,9 +107,10 @@ export default function TasksPage() {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [taskHistory, setTaskHistory] = useState<Task["history"]>([]);
   const [selectedPeriod, setSelectedPeriod] = useState<PeriodType>("week");
-  const [hierarchyTasks, setHierarchyTasks] = useState<TaskNode[]>([]);
   const [users, setUsers] = useState<UserLite[]>([]);
   const [departments, setDepartments] = useState<DepartmentLite[]>([]);
+  const [selectedUser, setSelectedUser] = useState<UserLite | null>(null);
+  const [profileOpened, { open: openProfile, close: closeProfile }] = useDisclosure(false);
 
   useEffect(() => {
     fetchTasks();
@@ -121,12 +128,18 @@ export default function TasksPage() {
       });
   }, []);
 
-  useEffect(() => {
-    api
-      .get<TaskNode[]>(`/api/analytics/hierarchy?period=${selectedPeriod}`)
-      .then(({ data }) => setHierarchyTasks(data))
-      .catch(() => setHierarchyTasks([]));
-  }, [selectedPeriod, tasks.length]);
+  const hierarchyTasks = useMemo(() => {
+    const taskMap = Object.fromEntries(tasks.map((task) => [task.id, { ...task, children: [] as TaskNode[] }]));
+    const roots: TaskNode[] = [];
+    Object.values(taskMap).forEach((task) => {
+      if (task.parent_task_id && taskMap[task.parent_task_id]) {
+        taskMap[task.parent_task_id].children.push(task);
+      } else {
+        roots.push(task);
+      }
+    });
+    return roots;
+  }, [tasks]);
 
   const userNameById = useMemo(
     () => Object.fromEntries(users.map((item) => [item.id, item.name])),
@@ -147,6 +160,13 @@ export default function TasksPage() {
       setTaskHistory([]);
     }
     openDetails();
+  };
+
+  const openUserProfile = (userId: string) => {
+    const profile = users.find((item) => item.id === userId);
+    if (!profile) return;
+    setSelectedUser(profile);
+    openProfile();
   };
 
   const handleUpdated = (task: Task) => {
@@ -187,7 +207,14 @@ export default function TasksPage() {
         <PeriodSelector
           selectedPeriod={selectedPeriod}
           onPeriodChange={setSelectedPeriod}
-          onPeriodDataChange={() => undefined}
+          onPeriodDataChange={(periods) => {
+            const activePeriod = periods[0];
+            setFilters({
+              period: undefined,
+              deadline_from: activePeriod?.start_date,
+              deadline_to: activePeriod?.end_date,
+            });
+          }}
         />
       )}
 
@@ -213,6 +240,7 @@ export default function TasksPage() {
               userNameById={userNameById}
               departmentNameById={departmentNameById}
               onOpen={loadHistory}
+              onUserOpen={openUserProfile}
             />
           </Tabs.Panel>
 
@@ -280,6 +308,14 @@ export default function TasksPage() {
           />
         )}
       </Modal>
+
+      <UserProfileDrawer
+        opened={profileOpened}
+        onClose={closeProfile}
+        user={selectedUser}
+        tasks={tasks}
+        departments={departments}
+      />
     </Container>
   );
 }
@@ -289,11 +325,13 @@ function TaskList({
   userNameById,
   departmentNameById,
   onOpen,
+  onUserOpen,
 }: {
   tasks: Task[];
   userNameById: Record<string, string>;
   departmentNameById: Record<string, string>;
   onOpen: (task: Task) => void;
+  onUserOpen: (userId: string) => void;
 }) {
   if (tasks.length === 0) {
     return (
@@ -339,7 +377,11 @@ function TaskList({
                   {priorityLabels[task.priority]}
                 </Badge>
               </Table.Td>
-              <Table.Td>{userNameById[task.assignee_id] || task.assignee_id}</Table.Td>
+              <Table.Td>
+                <UnstyledButton className="person-link" onClick={() => onUserOpen(task.assignee_id)}>
+                  {userNameById[task.assignee_id] || task.assignee_id}
+                </UnstyledButton>
+              </Table.Td>
               <Table.Td>{departmentNameById[task.department_id] || task.department_id}</Table.Td>
               <Table.Td>{periodLabels[task.period]}</Table.Td>
               <Table.Td>{task.deadline || "без срока"}</Table.Td>

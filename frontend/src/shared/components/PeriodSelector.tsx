@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Group, Paper, SegmentedControl, Text } from "@mantine/core";
 import { api } from "../api/client";
 
@@ -37,7 +37,6 @@ export default function PeriodSelector({
       .then(({ data }) => {
         if (!active) return;
         setPeriods(data);
-        onPeriodDataChangeRef.current(data);
       })
       .catch(() => {
         if (!active) return;
@@ -50,14 +49,23 @@ export default function PeriodSelector({
     };
   }, [selectedPeriod]);
 
+  const activePeriod = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return periods.find((period) => period.start_date <= today && period.end_date >= today) || periods[0];
+  }, [periods]);
+
+  useEffect(() => {
+    onPeriodDataChangeRef.current(activePeriod ? [activePeriod] : []);
+  }, [activePeriod]);
+
   return (
     <Paper className="glass-card" radius="xl" p="md">
       <Group justify="space-between" wrap="wrap">
         <Group>
           <Text fw={900}>Горизонт планирования</Text>
-          {periods[0] && (
+          {activePeriod && (
             <Badge color="teal" variant="light">
-              {periods[0].label}
+              {activePeriod.label}
             </Badge>
           )}
         </Group>

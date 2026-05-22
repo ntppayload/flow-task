@@ -161,6 +161,21 @@ select {
   transform: translateY(-2px);
 }
 
+.person-link {
+  color: var(--tf-teal-dark);
+  font-size: 12px;
+  font-weight: 800;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: rgba(15, 118, 110, 0.25);
+  text-underline-offset: 3px;
+}
+
+.person-link:hover {
+  color: var(--tf-coral);
+  text-decoration-color: currentColor;
+}
+
 .soft-table {
   overflow: hidden;
   border: 1px solid var(--tf-line);
