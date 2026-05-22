@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   Container,
-  Divider,
   Group,
   Paper,
   Select,
@@ -331,25 +330,282 @@ function ResultPanel({ result }: { result: AiResult }) {
         <Group justify="space-between">
           <div>
             <Title order={2}>Ответ AI</Title>
-            <Text c="dimmed">Ниже показаны короткая интерпретация и полный строгий JSON.</Text>
           </div>
           <Badge color={result.status === "fallback" ? "orange" : "teal"}>{String(result.status || "ok")}</Badge>
         </Group>
-        <Text>{readSummary(result)}</Text>
-        <Divider />
-        <pre className="ai-json">{JSON.stringify(result, null, 2)}</pre>
+        {result.error && (
+          <Alert color="orange" title="Ошибка обработки">{String(result.error)}</Alert>
+        )}
+        <RenderAiResult result={result} />
       </Stack>
     </Paper>
   );
 }
 
-function readSummary(result: AiResult) {
-  const fields = ["summary_text", "summary", "response", "error"];
-  for (const field of fields) {
-    const value = result[field];
-    if (typeof value === "string" && value.trim()) return value;
+function RenderAiResult({ result }: { result: AiResult }) {
+  const sections: React.ReactNode[] = [];
+
+  if (result.summary || result.summary_text) {
+    sections.push(
+      <Text key="summary">{String(result.summary || result.summary_text || "")}</Text>
+    );
   }
-  return "AI вернул структурированный ответ. Детали доступны в JSON ниже.";
+
+  if (result.response) {
+    sections.push(
+      <Paper key="response" withBorder radius="lg" p="md" bg="gray.0">
+        <Text>{String(result.response)}</Text>
+      </Paper>
+    );
+  }
+
+  if (result.risks && Array.isArray(result.risks) && result.risks.length > 0) {
+    sections.push(
+      <Stack key="risks" gap="xs">
+        <Title order={3}>Риски</Title>
+        {(result.risks as Array<Record<string, unknown>>).map((risk, i) => (
+          <Paper key={i} withBorder radius="lg" p="md">
+            <Group justify="space-between" mb={4}>
+              <Text fw={800}>{String(risk.title || "")}</Text>
+              <Badge color={riskColor(String(risk.risk_level || ""))}>{String(risk.risk_level || "")}</Badge>
+            </Group>
+            <Text size="sm" c="dimmed">{String(risk.reason || "")}</Text>
+            {risk.recommended_action && (
+              <Text size="sm" mt="xs"><b>Действие:</b> {String(risk.recommended_action)}</Text>
+            )}
+          </Paper>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (result.completed && Array.isArray(result.completed) && result.completed.length > 0) {
+    sections.push(
+      <Stack key="completed" gap="xs">
+        <Title order={3}>Выполнено</Title>
+        {renderTaskRefs(result.completed)}
+      </Stack>
+    );
+  }
+
+  if (result.in_progress && Array.isArray(result.in_progress) && result.in_progress.length > 0) {
+    sections.push(
+      <Stack key="in_progress" gap="xs">
+        <Title order={3}>В работе</Title>
+        {renderTaskRefs(result.in_progress)}
+      </Stack>
+    );
+  }
+
+  if (result.overdue_tasks && Array.isArray(result.overdue_tasks) && result.overdue_tasks.length > 0) {
+    sections.push(
+      <Stack key="overdue" gap="xs">
+        <Title order={3}>Просроченные задачи</Title>
+        {renderTaskRefs(result.overdue_tasks)}
+      </Stack>
+    );
+  }
+
+  if (result.attention_tasks && Array.isArray(result.attention_tasks) && result.attention_tasks.length > 0) {
+    sections.push(
+      <Stack key="attention" gap="xs">
+        <Title order={3}>Требуют внимания</Title>
+        {(result.attention_tasks as Array<Record<string, unknown>>).map((task, i) => (
+          <Paper key={i} withBorder radius="lg" p="md">
+            <Text fw={800}>{String(task.title || "")}</Text>
+            {task.reason && <Text size="sm" c="dimmed">{String(task.reason)}</Text>}
+          </Paper>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (result.recommendations && Array.isArray(result.recommendations) && result.recommendations.length > 0) {
+    sections.push(
+      <Stack key="recommendations" gap="xs">
+        <Title order={3}>Рекомендации</Title>
+        {(result.recommendations as string[]).map((rec, i) => (
+          <Text key={i}>• {rec}</Text>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (result.achievements && Array.isArray(result.achievements) && result.achievements.length > 0) {
+    sections.push(
+      <Stack key="achievements" gap="xs">
+        <Title order={3}>Достижения</Title>
+        {(result.achievements as string[]).map((item, i) => (
+          <Text key={i}>• {item}</Text>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (result.highlights && Array.isArray(result.highlights) && result.highlights.length > 0) {
+    sections.push(
+      <Stack key="highlights" gap="xs">
+        <Title order={3}>Ключевые моменты</Title>
+        {(result.highlights as string[]).map((item, i) => (
+          <Text key={i}>• {item}</Text>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (result.blockers && Array.isArray(result.blockers) && result.blockers.length > 0) {
+    sections.push(
+      <Stack key="blockers" gap="xs">
+        <Title order={3}>Блокеры</Title>
+        {(result.blockers as string[]).map((item, i) => (
+          <Text key={i}>• {item}</Text>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (result.next_steps && Array.isArray(result.next_steps) && result.next_steps.length > 0) {
+    sections.push(
+      <Stack key="next_steps" gap="xs">
+        <Title order={3}>Следующие шаги</Title>
+        {(result.next_steps as string[]).map((item, i) => (
+          <Text key={i}>• {item}</Text>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (result.next_week_focus && Array.isArray(result.next_week_focus) && result.next_week_focus.length > 0) {
+    sections.push(
+      <Stack key="next_week_focus" gap="xs">
+        <Title order={3}>Фокус на следующую неделю</Title>
+        {(result.next_week_focus as string[]).map((item, i) => (
+          <Text key={i}>• {item}</Text>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (result.tips && Array.isArray(result.tips) && result.tips.length > 0) {
+    sections.push(
+      <Stack key="tips" gap="xs">
+        <Title order={3}>Подсказки</Title>
+        {(result.tips as string[]).map((item, i) => (
+          <Paper key={i} withBorder radius="lg" p="md">
+            <Text>{item}</Text>
+          </Paper>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (result.delegation_notes && Array.isArray(result.delegation_notes) && result.delegation_notes.length > 0) {
+    sections.push(
+      <Stack key="delegation" gap="xs">
+        <Title order={3}>Делегирование</Title>
+        {(result.delegation_notes as string[]).map((item, i) => (
+          <Text key={i}>• {item}</Text>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (result.focus_tasks && Array.isArray(result.focus_tasks) && result.focus_tasks.length > 0) {
+    sections.push(
+      <Stack key="focus_tasks" gap="xs">
+        <Title order={3}>Фокус-задачи</Title>
+        {renderTaskRefs(result.focus_tasks)}
+      </Stack>
+    );
+  }
+
+  if (result.employees && Array.isArray(result.employees) && result.employees.length > 0) {
+    sections.push(
+      <Stack key="employees" gap="xs">
+        <Title order={3}>Загрузка сотрудников</Title>
+        {(result.employees as Array<Record<string, unknown>>).map((emp, i) => (
+          <Paper key={i} withBorder radius="lg" p="md">
+            <Group justify="space-between">
+              <Text fw={800}>{String(emp.name || "")}</Text>
+              <Badge color={riskColor(String(emp.risk_level || ""))}>{String(emp.risk_level || "")}</Badge>
+            </Group>
+            <Text size="sm">Активных задач: {String(emp.active_tasks ?? "")}</Text>
+            {emp.reason && <Text size="sm" c="dimmed">{String(emp.reason)}</Text>}
+          </Paper>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (result.referenced_tasks && Array.isArray(result.referenced_tasks) && result.referenced_tasks.length > 0) {
+    sections.push(
+      <Stack key="referenced" gap="xs">
+        <Title order={3}>Связанные задачи</Title>
+        {renderTaskRefs(result.referenced_tasks)}
+      </Stack>
+    );
+  }
+
+  if (result.follow_up_questions && Array.isArray(result.follow_up_questions) && result.follow_up_questions.length > 0) {
+    sections.push(
+      <Stack key="followup" gap="xs">
+        <Title order={3}>Уточняющие вопросы</Title>
+        {(result.follow_up_questions as string[]).map((q, i) => (
+          <Text key={i}>• {q}</Text>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (result.metrics && typeof result.metrics === "object" && Object.keys(result.metrics as Record<string, unknown>).length > 0) {
+    sections.push(
+      <Stack key="metrics" gap="xs">
+        <Title order={3}>Метрики</Title>
+        <SimpleGrid cols={2}>
+          {Object.entries(result.metrics as Record<string, unknown>).map(([key, value]) => (
+            <Paper key={key} withBorder radius="lg" p="sm">
+              <Text size="sm" c="dimmed">{key}</Text>
+              <Text fw={800}>{String(value)}</Text>
+            </Paper>
+          ))}
+        </SimpleGrid>
+      </Stack>
+    );
+  }
+
+  if (sections.length === 0) {
+    sections.push(
+      <Text key="empty" c="dimmed">AI вернул пустой ответ.</Text>
+    );
+  }
+
+  return (
+    <Stack gap="md">
+      {sections.map((s, i) => (
+        <div key={i}>{s}</div>
+      ))}
+    </Stack>
+  );
+}
+
+function renderTaskRefs(items: unknown) {
+  if (!Array.isArray(items)) return null;
+  return (items as Array<Record<string, unknown>>).map((item, i) => (
+    <Paper key={i} withBorder radius="lg" p="md">
+      <Text fw={800}>{String(item.title || "")}</Text>
+      {item.reason && <Text size="sm" c="dimmed">{String(item.reason)}</Text>}
+    </Paper>
+  ));
+}
+
+function riskColor(level: string): string {
+  switch (level) {
+    case "critical": return "red";
+    case "high": return "orange";
+    case "medium": return "yellow";
+    case "low": return "teal";
+    default: return "gray";
+  }
 }
 
 function readApiError(error: unknown, fallback: string) {
