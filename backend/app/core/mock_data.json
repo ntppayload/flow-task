@@ -240,10 +240,10 @@
         "period": "week",
         "deadline": "2026-05-24",
         "priority": "high",
-        "status": "in_progress",
+        "status": "new",
         "created_by": "user_ivan",
         "created_at": "2026-05-01T09:00:00",
-        "updated_at": "2026-05-21T22:29:19.905326",
+        "updated_at": "2026-05-22T14:47:01.556430",
         "history": [
           {
             "user_id": "user_admin",
@@ -251,6 +251,13 @@
             "timestamp": "2026-05-21T22:29:19.905326",
             "old_value": "new",
             "new_value": "in_progress"
+          },
+          {
+            "user_id": "user",
+            "action": "status_changed",
+            "timestamp": "2026-05-22T14:47:01.556408",
+            "old_value": "in_progress",
+            "new_value": "new"
           }
         ],
         "seed_version": "ttm-hackathon-v1",
@@ -266,10 +273,10 @@
         "period": "month",
         "deadline": "2026-05-28",
         "priority": "medium",
-        "status": "new",
+        "status": "in_progress",
         "created_by": "user_admin",
         "created_at": "2026-05-01T09:00:00",
-        "updated_at": "2026-05-22T17:32:31.184952",
+        "updated_at": "2026-05-22T14:47:04.174400",
         "history": [
           {
             "user_id": "user_admin",
@@ -298,6 +305,20 @@
             "timestamp": "2026-05-22T17:32:31.184952",
             "old_value": "in_review",
             "new_value": "new"
+          },
+          {
+            "user_id": "user",
+            "action": "status_changed",
+            "timestamp": "2026-05-22T14:47:00.924874",
+            "old_value": "new",
+            "new_value": "in_review"
+          },
+          {
+            "user_id": "user",
+            "action": "status_changed",
+            "timestamp": "2026-05-22T14:47:04.174388",
+            "old_value": "in_review",
+            "new_value": "in_progress"
           }
         ],
         "seed_version": "ttm-hackathon-v1",
@@ -313,11 +334,19 @@
         "period": "week",
         "deadline": "2026-05-23",
         "priority": "medium",
-        "status": "in_progress",
+        "status": "in_review",
         "created_by": "user_maria",
         "created_at": "2026-05-01T09:00:00",
-        "updated_at": "2026-05-01T09:00:00",
-        "history": [],
+        "updated_at": "2026-05-22T14:47:02.976156",
+        "history": [
+          {
+            "user_id": "user",
+            "action": "status_changed",
+            "timestamp": "2026-05-22T14:47:02.976145",
+            "old_value": "in_progress",
+            "new_value": "in_review"
+          }
+        ],
         "seed_version": "ttm-hackathon-v1",
         "collaborator_ids": []
       },
@@ -375,10 +404,10 @@
         "period": "week",
         "deadline": "2026-05-25",
         "priority": "medium",
-        "status": "done",
+        "status": "overdue",
         "created_by": "user_admin",
         "created_at": "2026-05-01T09:00:00",
-        "updated_at": "2026-05-21T22:29:31.474170",
+        "updated_at": "2026-05-22T14:47:03.534351",
         "history": [
           {
             "user_id": "user_admin",
@@ -393,6 +422,13 @@
             "timestamp": "2026-05-21T22:29:31.474170",
             "old_value": "in_review",
             "new_value": "done"
+          },
+          {
+            "user_id": "user",
+            "action": "status_changed",
+            "timestamp": "2026-05-22T14:47:03.534330",
+            "old_value": "done",
+            "new_value": "overdue"
           }
         ],
         "seed_version": "ttm-hackathon-v1",
@@ -426,10 +462,10 @@
         "period": "week",
         "deadline": "2026-05-27",
         "priority": "medium",
-        "status": "in_progress",
+        "status": "new",
         "created_by": "user_ivan",
         "created_at": "2026-05-01T09:00:00",
-        "updated_at": "2026-05-22T17:32:30.147168",
+        "updated_at": "2026-05-22T14:47:02.451995",
         "history": [
           {
             "user_id": "user_admin",
@@ -437,6 +473,13 @@
             "timestamp": "2026-05-22T17:32:30.147168",
             "old_value": "new",
             "new_value": "in_progress"
+          },
+          {
+            "user_id": "user",
+            "action": "status_changed",
+            "timestamp": "2026-05-22T14:47:02.451981",
+            "old_value": "in_progress",
+            "new_value": "new"
           }
         ],
         "seed_version": "ttm-hackathon-v1",
@@ -508,11 +551,41 @@
         "read": false,
         "created_at": "2026-05-22T17:32:31.186952",
         "id": "notifications_4"
+      },
+      {
+        "user_id": "user_ivan",
+        "title": "Статус задачи изменен",
+        "message": "Согласовать постановку кейса",
+        "type": "status",
+        "task_id": "task_week_case",
+        "read": false,
+        "created_at": "2026-05-22T14:47:01.560684",
+        "id": "notifications_5"
+      },
+      {
+        "user_id": "user_alexey",
+        "title": "Статус задачи изменен",
+        "message": "Проверить переговорные перед мероприятием",
+        "type": "status",
+        "task_id": "task_week_rooms",
+        "read": false,
+        "created_at": "2026-05-22T14:47:02.979863",
+        "id": "notifications_6"
+      },
+      {
+        "user_id": "user_dmitry",
+        "title": "Статус задачи изменен",
+        "message": "Проверить доступы новых сотрудников",
+        "type": "status",
+        "task_id": "task_week_access",
+        "read": false,
+        "created_at": "2026-05-22T14:47:03.537526",
+        "id": "notifications_7"
       }
     ]
   },
   "counters": {
     "tasks": 1,
-    "notifications": 4
+    "notifications": 7
   }
 }

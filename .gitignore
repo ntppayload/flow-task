@@ -26,6 +26,9 @@ frontend/.vite/
 .DS_Store
 Thumbs.db
 
+# Docs
+*.md
+
 # Env
 .env
 .env.local
